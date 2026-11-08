@@ -213,7 +213,9 @@
     "appRole_purchases": "Compras",
     "appRole_finances": "Finanzas",
     "forgotPassword": "¿Olvidaste tu contraseña?",
-    "sending": "Enviando…"
+    "sending": "Enviando…",
+    "changesSaved": "Cambios guardados.",
+    "passwordUpdated": "Contraseña actualizada."
   },
   "Navigation": {
     "admin": "Administrador",
