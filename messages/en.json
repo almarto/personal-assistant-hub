@@ -610,7 +610,7 @@
     "title": "Purchases & Warranties",
     "placeholder": "Your purchases will appear here."
   },
-  "Banking": {
+  "Finances": {
     "title": "Bank connections",
     "subtitle": "Connect a bank through Enable Banking and check that balances and transactions come through.",
     "bankCountryLabel": "Bank's country",
