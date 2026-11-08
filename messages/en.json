@@ -205,7 +205,8 @@
     "appRole_schedule_manager": "Schedule Manager",
     "appRole_trip_planner": "Trip Planner",
     "impersonate": "View as this user",
-    "appRole_purchases": "Purchases"
+    "appRole_purchases": "Purchases",
+    "appRole_finances": "Finances"
   },
   "Navigation": {
     "admin": "Admin",

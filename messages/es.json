@@ -205,7 +205,8 @@
     "appRole_schedule_manager": "Gestor de horarios",
     "appRole_trip_planner": "Planificador de Viajes",
     "impersonate": "Ver como este usuario",
-    "appRole_purchases": "Compras"
+    "appRole_purchases": "Compras",
+    "appRole_finances": "Finanzas"
   },
   "Navigation": {
     "admin": "Administrador",
