@@ -17,7 +17,7 @@
 - Model from env `PURCHASES_EXTRACTION_MODEL`, default `claude-sonnet-5-5`; key `ANTHROPIC_API_KEY`.
 - Every service query filters by `user_id` (directly or via the owning purchase/asset).
 - Defaults: store `default_return_days` = 30; purchase `warranty_months` = 36; `0` means "none" for both.
-- Accepted uploads: `image/jpeg`, `image/png`, `image/webp`, `application/pdf`; max 4.5 MB (4_718_592 bytes). Client downscales images to ≤ 2000 px long edge, JPEG.
+- Accepted by the server: `image/jpeg`, `image/png`, `image/webp`, `application/pdf`; max 4.5 MB (4_718_592 bytes). The client accepts those **plus HEIC/HEIF** and converts every image (HEIC included) to JPEG ≤ 2000 px long edge before upload; only the JPEG is stored and sent to the AI. If the browser can't decode a HEIC, show a clear message (open in Safari / export as JPEG) — no server-side HEIC conversion in the MVP.
 - A purchase in `extracting` whose `extraction_started_at` is older than 5 minutes is treated as `extraction_failed`.
 - Styling: CSS Modules + `src/systemUI` components. All copy in `messages/{es,en}.json` under `Purchases.*`; launcher "Compras y Garantías" / "Purchases & Warranties".
 - No `any`; Result pattern for expected failures. Migration file `migrations/030_purchases.sql`.
@@ -29,7 +29,7 @@
 2. **Month-end warranty math** (bought 31 Jan + 1 month → 28/29 Feb; leap years) must not overflow into March. → Task 2.
 3. **A second document never overwrites reviewed values** — conflicting fields become differences; existing items are never replaced. → Task 2 (merge) and Task 7.
 4. **Model returns garbage/partial JSON, refuses, or times out** — the purchase ends `extraction_failed` with the file kept and retry available, never stuck in `extracting`. → Tasks 6, 7.
-5. **Upload of HEIC/oversized/unsupported files** — rejected with a clear 400 and nothing stored. → Task 7.
+5. **iPhone HEIC photos** — converted to JPEG in the browser before upload; when the browser can't decode them (Chrome/Firefox desktop) the user gets a clear message, and anything unsupported/oversized that still reaches the server is rejected with a 400 and nothing stored. → Tasks 7, 8.
 
 ---
 
@@ -48,7 +48,7 @@
 | Purchases: assets & readings screens | 11 |
 | Purchases: stores screen | 12 |
 
-Follow-up issues (not in this plan): search, spending charts, item lifetime by km, deadline email alerts, sharing with another user, Playwright E2E.
+Follow-up issues (not in this plan): server-side HEIC conversion (only if the browser-only path proves annoying), search, spending charts, item lifetime by km, deadline email alerts, sharing with another user, Playwright E2E.
 
 ---
 
@@ -199,12 +199,12 @@ expect(normalizeStoreName("BAUHAUS  S.A.")).toBe("bauhaus");
 
 **Files:**
 - Modify: `src/app/[locale]/purchases/page.tsx`
-- Create: `src/app/[locale]/purchases/components/UploadButton.tsx` (client: file/camera input `accept="image/*,application/pdf" capture="environment"`, downscale, POST, navigate to `/purchases/{id}`), `src/lib/purchases/downscale-image.ts`, `components/PurchaseRow.tsx`, `components/DeadlineBadge.tsx`, CSS modules
-- Test: `src/lib/purchases/deadline-label.test.ts` for `formatDaysLeft(daysLeft: number, locale): string`
+- Create: `src/app/[locale]/purchases/components/UploadButton.tsx` (client: file/camera input `accept="image/*,.heic,.heif,application/pdf"` (camera option via a second input with `capture="environment"`), `prepareUpload`, POST, navigate to `/purchases/{id}`), `src/lib/purchases/downscale-image.ts`, `components/PurchaseRow.tsx`, `components/DeadlineBadge.tsx`, CSS modules
+- Test: `src/lib/purchases/deadline-label.test.ts` for `formatDaysLeft(daysLeft: number, locale): string`; `src/lib/purchases/downscale-image.test.ts` for `targetDimensions`
 
-**Interfaces:** Consumes `listPurchases`, `createManualPurchaseAction`. Produces `formatDaysLeft` (e.g. `12` → "12 días" / "12 days"; `≥ 365` → "2 a 4 m" / "2 y 4 m").
+**Interfaces:** Consumes `listPurchases`, `createManualPurchaseAction`. Produces `prepareUpload(file: File): Promise<Result<File, 'heic_not_supported' | 'unreadable'>>` in `downscale-image.ts` (PDF passes through; images decoded with `createImageBitmap`, drawn to a canvas at `targetDimensions(width, height, 2000)`, exported `image/jpeg` quality 0.85, renamed `.jpg`; decode failure on `image/heic`/`image/heif` or a `.heic`/`.heif` name → `err('heic_not_supported')`); `targetDimensions(w, h, max): { width; height }` (pure, keeps aspect ratio, never upscales); `formatDaysLeft` (e.g. `12` → "12 días" / "12 days"; `≥ 365` → "2 a 4 m" / "2 y 4 m").
 
-- [ ] **Step 1:** Failing test for `formatDaysLeft` (0, 12, 400, 851 days, both locales).
+- [ ] **Step 1:** Failing tests for `formatDaysLeft` (0, 12, 400, 851 days, both locales) and `targetDimensions` (`4032×3024, 2000` → `2000×1500`; `800×600` unchanged; portrait `3024×4032` → `1500×2000`).
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Implement the page per the approved design: "To review" section (extracting with spinner + auto-refresh via `router.refresh()` every 5 s while any item is extracting; failed with Retry), confirmed list, empty state, "Add without document". **Step 4:** Run tests + `pnpm tsc --noEmit`; manual check on mobile viewport.
 - [ ] **Step 5:** Commit `feat(purchases): add purchase list`.
 
