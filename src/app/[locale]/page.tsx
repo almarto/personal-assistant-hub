@@ -1,4 +1,4 @@
-import { Activity, Boxes, Calendar, Car, Hammer, Salad, Users } from "lucide-react";
+import { Activity, Boxes, Calendar, Car, Hammer, ReceiptEuro, Salad, Users } from "lucide-react";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
@@ -53,6 +53,7 @@ export default async function HubHome({
   const isAdmin = checkIsAdmin(session.user.role);
   const appRoles = await getUserAppRoles(session.user.id);
   const hasTripPlannerAccess = isAdmin || appRoles.includes(APP_ROLE.TRIP_PLANNER);
+  const hasPurchasesAccess = isAdmin || appRoles.includes(APP_ROLE.PURCHASES);
   const isTripPlannerOnly =
     !isAdmin && appRoles.length === 1 && appRoles[0] === APP_ROLE.TRIP_PLANNER;
   const wellnessFamilyId = await getFamilyIdForUser(session.user.id);
@@ -146,6 +147,22 @@ export default async function HubHome({
               <h3 className={styles.appTitle}>{launcherT("wellness.title")}</h3>
               <p className={styles.appDescription}>
                 {launcherT("wellness.description")}
+              </p>
+            </Link>
+          </div>
+        )}
+
+        {hasPurchasesAccess && (
+          <div className={styles.appCard}>
+            <Link href="/purchases" className={styles.appCardLink}>
+              <div className={styles.iconWrapper}>
+                <ReceiptEuro size={28} />
+              </div>
+              <h3 className={styles.appTitle}>
+                {launcherT("purchases.title")}
+              </h3>
+              <p className={styles.appDescription}>
+                {launcherT("purchases.description")}
               </p>
             </Link>
           </div>

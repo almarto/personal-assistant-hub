@@ -38,6 +38,10 @@
     "commute": {
       "title": "Rutas al Trabajo",
       "description": "Compara tus rutas en coche con el tráfico en vivo y elige la más rápida."
+    },
+    "purchases": {
+      "title": "Compras y Garantías",
+      "description": "Guarda tickets y facturas, y controla devoluciones y garantías."
     }
   },
   "Auth": {
@@ -200,7 +204,8 @@
     "appRoles": "Roles de funcionalidades",
     "appRole_schedule_manager": "Gestor de horarios",
     "appRole_trip_planner": "Planificador de Viajes",
-    "impersonate": "Ver como este usuario"
+    "impersonate": "Ver como este usuario",
+    "appRole_purchases": "Compras"
   },
   "Navigation": {
     "admin": "Administrador",
@@ -594,5 +599,9 @@
       "updateError": "No se ha podido actualizar la lista. Revisa el rango de fechas.",
       "empty": "No hay ingredientes para este rango."
     }
+  },
+  "Purchases": {
+    "title": "Compras y Garantías",
+    "placeholder": "Aquí verás tus compras."
   }
 }
