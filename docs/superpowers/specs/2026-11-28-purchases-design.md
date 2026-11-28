@@ -180,7 +180,7 @@ export interface DocumentStorage {
 - `/purchases/assets`, `/purchases/assets/[id]`.
 - `/purchases/stores` — list of stores with editable return days and sector.
 
-Designs: produced with Claude Design and approved by the user before implementation; linked from each UI issue.
+Designs (approved): https://claude.ai/artifact/5KAj8LVB1La5wQbcmDF95G — linked from each UI issue. Two refinements from the design round: the document kind (ticket/invoice) is detected by the AI rather than asked at upload, and is editable on the review screen; the review screen has **Save** (stays draft) and **Confirm**.
 
 ## Codebase conventions to follow
 
