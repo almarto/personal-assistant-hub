@@ -56,6 +56,11 @@
   --color-secondary: oklch(38% 0.09 310); /* ciruela */
 }
 
+[data-theme="purchases"] {
+  --color-primary: #0f766e; /* Deep teal */
+  --color-secondary: #b45309; /* Amber, for deadlines */
+}
+
 body {
   background-color: var(--color-background);
   color: var(--color-text);

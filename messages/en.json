@@ -38,6 +38,10 @@
     "commute": {
       "title": "Commute Routes",
       "description": "Compare your driving routes with live traffic and pick the fastest one."
+    },
+    "purchases": {
+      "title": "Purchases & Warranties",
+      "description": "Keep tickets and invoices, and track return windows and warranties."
     }
   },
   "Auth": {
@@ -200,7 +204,8 @@
     "appRoles": "Feature Roles",
     "appRole_schedule_manager": "Schedule Manager",
     "appRole_trip_planner": "Trip Planner",
-    "impersonate": "View as this user"
+    "impersonate": "View as this user",
+    "appRole_purchases": "Purchases"
   },
   "Navigation": {
     "admin": "Admin",
@@ -595,5 +600,9 @@
       "updateError": "Couldn't update the list. Check the date range.",
       "empty": "No ingredients for this range."
     }
+  },
+  "Purchases": {
+    "title": "Purchases & Warranties",
+    "placeholder": "Your purchases will appear here."
   }
 }
