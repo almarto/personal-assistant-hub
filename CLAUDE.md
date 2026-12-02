@@ -165,10 +165,25 @@ auto-install-peers=true
 
 ## Git & Code Quality
 
-- Write clear, descriptive commit messages.
 - Keep PRs small and focused on a single concern.
 - All code must pass TypeScript compilation (`pnpm tsc --noEmit`), linting, and tests before merging.
-- Use conventional commits format when appropriate (e.g., `feat:`, `fix:`, `chore:`, `refactor:`).
+
+### Commits — Conventional Commits (required)
+
+- Format: `<type>(<scope>): <summary>` — e.g. `fix(renovations): use paid amount as final cost for completed tasks`.
+- Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `ci`, `chore`, `revert`.
+- Scope: the app or area touched (`renovations`, `inventory`, `auth`, `deps`, …). Omit only for repo-wide changes.
+- Summary: imperative mood, lowercase, no trailing period, ≤ 72 characters. Explain the *why* in the body.
+- Breaking changes: add `!` after the type/scope and a `BREAKING CHANGE:` footer.
+- PR titles follow the same format (PRs are squash-merged, so the title becomes the commit on `main`).
+
+### Branch naming (required)
+
+- Format: `<type>/<short-kebab-case-description>`, using the same types as commits — e.g. `fix/renovations-completed-task-cost`, `feat/purchases-app`, `chore/remove-next-pwa`.
+- Describe the change, not the author or tool: no tool names (`claude/`, `cursor/`, …), random or generated suffixes (`ecstatic-lovelace-fxgs5l`), dates, or ticket-less numbers.
+- Lowercase letters, digits and hyphens only; keep it under ~50 characters.
+- One branch per PR; branches are deleted after merge.
+- AI agents: if the environment pre-assigns a generic branch name, create a properly named branch following this convention instead and work there, unless the user explicitly says to keep the assigned one.
 
 ---
 
