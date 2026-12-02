@@ -9,8 +9,21 @@ export function getAvailableFunds(accounts: RenovationAccount[]): number {
   return accounts.reduce((sum, a) => sum + parseFloat(a.balance), 0);
 }
 
+/**
+ * The amount a task is expected to cost in the end.
+ * - Completed: nothing more will be paid, so the real cost is what was paid
+ *   (whether that's above or below the estimate).
+ * - Otherwise: the estimate, unless payments already exceed it.
+ */
+export function getTaskEffectiveCost(task: RenovationTask): number {
+  const estimated = parseFloat(task.estimated_cost) || 0;
+  const paid = parseFloat(task.paid_so_far) || 0;
+  if (task.status === "completed") return paid;
+  return Math.max(estimated, paid);
+}
+
 export function getTaskRemaining(task: RenovationTask): number {
-  return parseFloat(task.estimated_cost) - parseFloat(task.paid_so_far);
+  return getTaskEffectiveCost(task) - (parseFloat(task.paid_so_far) || 0);
 }
 
 export function getEstimatedRemainingByCategory(tasks: RenovationTask[], category: string): number {
@@ -46,7 +59,7 @@ export function getGroupBudgetByPayee(
 
   const budgetByPayee = new Map<string, number>();
   for (const [taskId, payees] of payeesByTask) {
-    const taskCost = parseFloat(taskMap.get(taskId)!.estimated_cost);
+    const taskCost = getTaskEffectiveCost(taskMap.get(taskId)!);
     for (const payee of payees) {
       budgetByPayee.set(payee, (budgetByPayee.get(payee) || 0) + taskCost);
     }
