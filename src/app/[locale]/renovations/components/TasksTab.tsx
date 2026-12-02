@@ -8,6 +8,7 @@ import { createTaskAction, deleteTaskAction, updateTaskAction } from "@/app/acti
 import { RenovationGroup, RenovationTask } from "@/lib/types/renovations";
 import { Button } from "@/systemUI/components/Button/Button";
 
+import { getTaskRemaining } from "../lib/calculations";
 import styles from "../page.module.css";
 
 interface TasksTabProps {
@@ -139,7 +140,7 @@ export function TasksTab({ tasks, groups, onRefresh }: TasksTabProps) {
               {groupTasks.map((tk) => {
                 const estimated = parseFloat(tk.estimated_cost) || 0;
                 const paid = parseFloat(tk.paid_so_far) || 0;
-                const pendingAmount = estimated - paid;
+                const pendingAmount = getTaskRemaining(tk);
                 return (
                   <div key={tk.id} className={styles.card}>
                     <div className={styles.cardHeader}>
