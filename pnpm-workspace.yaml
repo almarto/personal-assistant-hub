@@ -1,0 +1,4 @@
+# Exempt from minimum-release-age (.npmrc) only where a security fix can't wait.
+# cross-spawn@7.1.2 fixes GHSA-ghv9-86vm-4v8m (critical); remove this once it is older than 10 days (after 2026-12-09).
+minimumReleaseAgeExclude:
+  - cross-spawn@7.1.2
