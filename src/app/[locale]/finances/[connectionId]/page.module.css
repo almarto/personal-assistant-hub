@@ -120,6 +120,41 @@
   outline-offset: 2px;
 }
 
+.deleteArea {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 360px;
+}
+
+.deleteButton {
+  font: inherit;
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  color: #b91c1c;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  padding: 0 14px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.deleteButton:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+.deleteButton:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.deleteButton:focus-visible {
+  outline: 3px solid #fca5a5;
+  outline-offset: 2px;
+}
+
 .syncError {
   margin: 0;
   font-size: 12px;
@@ -543,7 +578,8 @@
     flex-basis: auto;
   }
 
-  .syncForm {
+  .syncForm,
+  .deleteArea {
     align-items: flex-start;
   }
 

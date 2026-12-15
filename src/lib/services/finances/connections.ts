@@ -148,6 +148,39 @@ export async function discardConnection(
   return result.rowCount === 1;
 }
 
+/**
+ * Deletes a connection of any status; its accounts, balances and movements go
+ * with it (ON DELETE CASCADE). Revoking the bank session is the caller's job.
+ */
+export async function deleteConnection(
+  userId: string,
+  connectionId: string
+): Promise<boolean> {
+  if (!isUuid(connectionId)) return false;
+  const result = await query(
+    `DELETE FROM bank_connections WHERE user_id = $1 AND id = $2`,
+    [userId, connectionId]
+  );
+  return result.rowCount === 1;
+}
+
+export async function countMovementsForConnection(
+  userId: string,
+  connectionId: string
+): Promise<number> {
+  if (!isUuid(connectionId)) return 0;
+  const result = await query(
+    `SELECT COUNT(*) AS count
+     FROM bank_transactions t
+     JOIN bank_accounts a ON a.id = t.account_id
+     JOIN bank_connections c ON c.id = a.connection_id
+     WHERE c.user_id = $1 AND c.id = $2`,
+    [userId, connectionId]
+  );
+  const row = result.rows[0] as { count: string } | undefined;
+  return Number(row?.count ?? 0);
+}
+
 export async function recordSyncResult(
   connectionId: string,
   result: { at: Date; error: string | null }

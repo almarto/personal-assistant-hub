@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Link, redirect } from "@/i18n/routing";
 import { auth } from "@/lib/auth";
+import { countMovementsForConnection } from "@/lib/services/finances/connections";
 import { getBankDetail } from "@/lib/services/finances/detail";
 import type { AccountBalance } from "@/lib/services/finances/types";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
@@ -17,6 +18,7 @@ import {
   formatMoney,
 } from "../format";
 import { AccountCarousel } from "./components/AccountCarousel";
+import { DeleteBankDataButton } from "./components/DeleteBankDataButton";
 import { MonthSwitcher } from "./components/MonthSwitcher";
 import { SyncNowButton } from "./components/SyncNowButton";
 import { TransactionList } from "./components/TransactionList";
@@ -58,11 +60,14 @@ export default async function BankDetailPage({
   }
 
   const now = new Date();
-  const detail = await getBankDetail(session.user.id, connectionId, {
-    accountId: account ?? null,
-    month: month ?? null,
-    now,
-  });
+  const [detail, movementCount] = await Promise.all([
+    getBankDetail(session.user.id, connectionId, {
+      accountId: account ?? null,
+      month: month ?? null,
+      now,
+    }),
+    countMovementsForConnection(session.user.id, connectionId),
+  ]);
   if (!detail) notFound();
 
   const t = await getTranslations("Finances");
@@ -167,6 +172,12 @@ export default async function BankDetailPage({
                 : t("detail.neverSynced")}
             </span>
             <SyncNowButton connectionId={bank.id} />
+            <DeleteBankDataButton
+              connectionId={bank.id}
+              bankName={bank.aspspName}
+              accountCount={detail.accounts.length}
+              movementCount={movementCount}
+            />
           </div>
         </section>
 

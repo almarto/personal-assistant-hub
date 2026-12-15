@@ -720,7 +720,17 @@
       "today": "Hoy",
       "noMovements": "No hay movimientos en este mes.",
       "noMonths": "Aún no hay movimientos guardados.",
-      "unknownMovement": "Movimiento"
+      "unknownMovement": "Movimiento",
+      "deleteData": {
+        "button": "Borrar datos",
+        "deleting": "Borrando…",
+        "title": "Borrar datos de {bank}",
+        "description": "Se borrarán para siempre {accounts, plural, one {# cuenta} other {# cuentas}}, sus saldos y {movements, plural, one {# movimiento guardado} other {# movimientos guardados}} de este banco.",
+        "revokes": "Si el banco sigue conectado, también revocaremos el permiso de lectura.",
+        "confirm": "Borrar datos para siempre",
+        "confirmationText": "borrar {bank}",
+        "failed": "No se pudieron borrar los datos: {error}"
+      }
     }
   },
   "DangerConfirm": {

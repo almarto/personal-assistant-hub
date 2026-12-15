@@ -9,6 +9,7 @@ import { createBankingClient } from "@/lib/services/finances/client";
 import { getEnableBankingConfig } from "@/lib/services/finances/config";
 import {
   createPendingConnection,
+  deleteConnection,
   discardConnection,
   findConnectionForUser,
 } from "@/lib/services/finances/connections";
@@ -170,6 +171,44 @@ export async function discardConnectionAction(
     return { success: true };
   } catch (error) {
     console.error("Discarding bank connection failed:", error);
+    return failure(errorMessage(error));
+  }
+}
+
+/**
+ * Permanently deletes a bank's connection, accounts, balances and movements.
+ * An active session is revoked first; if that fails the data is deleted
+ * anyway, since the session is never used again and expires on its own.
+ */
+export async function deleteBankDataAction(
+  formData: FormData
+): Promise<ActionResult> {
+  const connectionId = String(formData.get("connectionId") ?? "");
+  try {
+    const session = await requireFinances();
+    const connection = await findConnectionForUser(
+      session.user.id,
+      connectionId
+    );
+    if (!connection) return failure(NOT_FOUND);
+
+    if (connection.status === "active") {
+      const client = createBankingClient(getEnableBankingConfig());
+      const revoked = await client.deleteSession(connection.sessionId);
+      if (!revoked.ok) {
+        console.error(
+          "Revoking the bank session failed; deleting the data anyway:",
+          revoked.error.message
+        );
+      }
+    }
+
+    const deleted = await deleteConnection(session.user.id, connection.id);
+    if (!deleted) return failure(NOT_FOUND);
+    revalidatePath(OVERVIEW_PATH, "page");
+    return { success: true };
+  } catch (error) {
+    console.error("Deleting bank data failed:", error);
     return failure(errorMessage(error));
   }
 }

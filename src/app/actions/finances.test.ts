@@ -15,6 +15,7 @@ vi.mock("@/lib/services/finances/client", () => ({
 }));
 vi.mock("@/lib/services/finances/connections", () => ({
   createPendingConnection: vi.fn(),
+  deleteConnection: vi.fn(),
   discardConnection: vi.fn(),
   findConnectionForUser: vi.fn(),
 }));
@@ -31,12 +32,14 @@ import { createBankingClient } from "@/lib/services/finances/client";
 import type { BankConnection } from "@/lib/services/finances/connections";
 import {
   createPendingConnection,
+  deleteConnection,
   discardConnection,
   findConnectionForUser,
 } from "@/lib/services/finances/connections";
 import { syncConnection } from "@/lib/services/finances/sync";
 
 import {
+  deleteBankDataAction,
   discardConnectionAction,
   retryConnectionAction,
   startConnectionAction,
@@ -47,12 +50,14 @@ const requireFinancesMock = vi.mocked(requireFinances);
 const createClientMock = vi.mocked(createBankingClient);
 const createPendingMock = vi.mocked(createPendingConnection);
 const discardMock = vi.mocked(discardConnection);
+const deleteMock = vi.mocked(deleteConnection);
 const findMock = vi.mocked(findConnectionForUser);
 const listAccountsMock = vi.mocked(listAccountsForConnection);
 const syncMock = vi.mocked(syncConnection);
 const revalidateMock = vi.mocked(revalidatePath);
 const listAspspsMock = vi.fn();
 const startAuthorizationMock = vi.fn();
+const deleteSessionMock = vi.fn();
 
 const CONNECTION_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -98,6 +103,7 @@ beforeEach(() => {
   createClientMock.mockReturnValue({
     listAspsps: listAspspsMock,
     startAuthorization: startAuthorizationMock,
+    deleteSession: deleteSessionMock,
   } as never);
   createPendingMock.mockResolvedValue({ id: "c-new", state: "state-1" });
   listAspspsMock.mockResolvedValue({
@@ -314,5 +320,70 @@ describe("syncNowAction", () => {
       error: "Main: ASPSP_RATE_LIMIT_EXCEEDED",
     });
     expect(revalidateMock).toHaveBeenCalled();
+  });
+});
+
+describe("deleteBankDataAction", () => {
+  it("returns not found for an unknown or another user's connection", async () => {
+    findMock.mockResolvedValue(null);
+
+    const result = await deleteBankDataAction(
+      form({ connectionId: CONNECTION_ID })
+    );
+
+    expect(result).toEqual({ success: false, error: "Connection not found" });
+    expect(findMock).toHaveBeenCalledWith("u-1", CONNECTION_ID);
+    expect(deleteSessionMock).not.toHaveBeenCalled();
+    expect(deleteMock).not.toHaveBeenCalled();
+  });
+
+  it("revokes an active session before deleting the stored data", async () => {
+    findMock.mockResolvedValue(ACTIVE);
+    deleteSessionMock.mockResolvedValue({ ok: true, value: undefined });
+    deleteMock.mockResolvedValue(true);
+
+    const result = await deleteBankDataAction(
+      form({ connectionId: CONNECTION_ID })
+    );
+
+    expect(result).toEqual({ success: true });
+    expect(deleteSessionMock).toHaveBeenCalledWith("s-1");
+    expect(deleteMock).toHaveBeenCalledWith("u-1", CONNECTION_ID);
+    expect(deleteSessionMock.mock.invocationCallOrder[0]).toBeLessThan(
+      deleteMock.mock.invocationCallOrder[0]
+    );
+    expect(revalidateMock).toHaveBeenCalled();
+  });
+
+  it("still deletes the stored data when revoking the session fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    findMock.mockResolvedValue(ACTIVE);
+    deleteSessionMock.mockResolvedValue({
+      ok: false,
+      error: { kind: "http", status: 404, message: "gone" },
+    });
+    deleteMock.mockResolvedValue(true);
+
+    const result = await deleteBankDataAction(
+      form({ connectionId: CONNECTION_ID })
+    );
+
+    expect(result).toEqual({ success: true });
+    expect(deleteMock).toHaveBeenCalledWith("u-1", CONNECTION_ID);
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it("deletes a pending connection without calling the bank", async () => {
+    findMock.mockResolvedValue(PENDING);
+    deleteMock.mockResolvedValue(true);
+
+    const result = await deleteBankDataAction(
+      form({ connectionId: CONNECTION_ID })
+    );
+
+    expect(result).toEqual({ success: true });
+    expect(deleteSessionMock).not.toHaveBeenCalled();
+    expect(deleteMock).toHaveBeenCalledWith("u-1", CONNECTION_ID);
   });
 });
