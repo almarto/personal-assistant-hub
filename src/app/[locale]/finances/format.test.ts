@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bankInitials, bankTint, formatMoney } from "./format";
+import { bankInitials, bankTint, defaultCountry, formatMoney } from "./format";
 
 describe("formatMoney", () => {
   it("formats a decimal string in the locale's currency format", () => {
@@ -33,5 +33,16 @@ describe("bankTint", () => {
   it("is stable for a name", () => {
     expect(bankTint("BBVA")).toBe(bankTint("BBVA"));
     expect(bankTint("BBVA")).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
+
+describe("defaultCountry", () => {
+  it("is Spain when the list has Spanish banks", () => {
+    expect(defaultCountry(["DE", "ES", "FR"])).toBe("ES");
+  });
+
+  it("is null when it has none", () => {
+    expect(defaultCountry(["DE", "FR"])).toBeNull();
+    expect(defaultCountry([])).toBeNull();
   });
 });

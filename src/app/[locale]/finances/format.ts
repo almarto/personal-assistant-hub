@@ -38,6 +38,13 @@ export function countryName(code: string, locale: string): string {
   return new Intl.DisplayNames(locale, { type: "region" }).of(code) ?? code;
 }
 
+const DEFAULT_COUNTRY = "ES";
+
+/** The country preselected in the bank picker, if it has any banks. */
+export function defaultCountry(codes: string[]): string | null {
+  return codes.includes(DEFAULT_COUNTRY) ? DEFAULT_COUNTRY : null;
+}
+
 export function bankInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const letters =

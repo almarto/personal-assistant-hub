@@ -20,7 +20,6 @@ import {
 import { AccountCarousel } from "./components/AccountCarousel";
 import { DeleteBankDataButton } from "./components/DeleteBankDataButton";
 import { MonthSwitcher } from "./components/MonthSwitcher";
-import { SyncNowButton } from "./components/SyncNowButton";
 import { TransactionList } from "./components/TransactionList";
 import styles from "./page.module.css";
 
@@ -171,7 +170,6 @@ export default async function BankDetailPage({
                   })
                 : t("detail.neverSynced")}
             </span>
-            <SyncNowButton connectionId={bank.id} />
             <DeleteBankDataButton
               connectionId={bank.id}
               bankName={bank.aspspName}

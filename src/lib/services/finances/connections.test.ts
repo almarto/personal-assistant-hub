@@ -13,7 +13,10 @@ import {
   deleteConnection,
   discardConnection,
   findConnectionForUser,
+  isSyncFailureNoticeDue,
   listConnectionsForUser,
+  listConnectionsToSync,
+  markSyncFailureNotified,
   recordSyncResult,
 } from "./connections";
 
@@ -183,6 +186,77 @@ describe("recordSyncResult", () => {
     expect(sql).toContain("last_synced_at");
     expect(sql).toContain("last_sync_error");
     expect(values).toEqual(["c-1", at, "boom"]);
+  });
+
+  it("extends the failure streak on error and clears it on success", async () => {
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [] } as never);
+
+    await recordSyncResult("c-1", { at: new Date(), error: null });
+
+    const sql = String(queryMock.mock.calls[0][0]);
+    expect(sql).toContain("consecutive_sync_failures + 1");
+    expect(sql).toContain("sync_failure_notified_at");
+  });
+});
+
+describe("listConnectionsToSync", () => {
+  beforeEach(() => queryMock.mockReset());
+
+  it("returns active, unexpired connections not synced in the last hour", async () => {
+    queryMock.mockResolvedValue({
+      rows: [
+        {
+          id: "c-1",
+          user_id: "u-1",
+          aspsp_name: "BBVA",
+          user_email: "ana@example.com",
+        },
+      ],
+    } as never);
+    const now = new Date("2026-12-15T06:00:00Z");
+
+    const connections = await listConnectionsToSync(now);
+
+    const [sql, values] = queryMock.mock.calls[0];
+    expect(sql).toContain("status = 'active'");
+    expect(sql).toContain("discarded_at IS NULL");
+    expect(sql).toContain("valid_until > $1");
+    expect(sql).toContain("last_synced_at < $2");
+    expect(values).toEqual([now, new Date("2026-12-15T05:00:00Z")]);
+    expect(connections).toEqual([
+      {
+        id: "c-1",
+        userId: "u-1",
+        aspspName: "BBVA",
+        userEmail: "ana@example.com",
+      },
+    ]);
+  });
+});
+
+describe("sync failure notice", () => {
+  beforeEach(() => queryMock.mockReset());
+
+  it("is due from the second failure in a row, until it has been sent", async () => {
+    queryMock.mockResolvedValueOnce({ rowCount: 1, rows: [{}] } as never);
+    queryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] } as never);
+
+    expect(await isSyncFailureNoticeDue("c-1")).toBe(true);
+    expect(await isSyncFailureNoticeDue("c-1")).toBe(false);
+
+    const [sql, values] = queryMock.mock.calls[0];
+    expect(sql).toContain("consecutive_sync_failures >= $2");
+    expect(sql).toContain("sync_failure_notified_at IS NULL");
+    expect(values).toEqual(["c-1", 2]);
+  });
+
+  it("stores when the notice was sent", async () => {
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [] } as never);
+    const at = new Date("2026-12-15T06:00:00Z");
+
+    await markSyncFailureNotified("c-1", at);
+
+    expect(queryMock.mock.calls[0][1]).toEqual(["c-1", at]);
   });
 });
 

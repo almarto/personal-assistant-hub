@@ -19,15 +19,10 @@ vi.mock("@/lib/services/finances/connections", () => ({
   discardConnection: vi.fn(),
   findConnectionForUser: vi.fn(),
 }));
-vi.mock("@/lib/services/finances/accounts", () => ({
-  listAccountsForConnection: vi.fn(),
-}));
-vi.mock("@/lib/services/finances/sync", () => ({ syncConnection: vi.fn() }));
 
 import { revalidatePath } from "next/cache";
 
 import { requireFinances } from "@/lib/auth-guards";
-import { listAccountsForConnection } from "@/lib/services/finances/accounts";
 import { createBankingClient } from "@/lib/services/finances/client";
 import type { BankConnection } from "@/lib/services/finances/connections";
 import {
@@ -36,14 +31,12 @@ import {
   discardConnection,
   findConnectionForUser,
 } from "@/lib/services/finances/connections";
-import { syncConnection } from "@/lib/services/finances/sync";
 
 import {
   deleteBankDataAction,
   discardConnectionAction,
   retryConnectionAction,
   startConnectionAction,
-  syncNowAction,
 } from "./finances";
 
 const requireFinancesMock = vi.mocked(requireFinances);
@@ -52,8 +45,6 @@ const createPendingMock = vi.mocked(createPendingConnection);
 const discardMock = vi.mocked(discardConnection);
 const deleteMock = vi.mocked(deleteConnection);
 const findMock = vi.mocked(findConnectionForUser);
-const listAccountsMock = vi.mocked(listAccountsForConnection);
-const syncMock = vi.mocked(syncConnection);
 const revalidateMock = vi.mocked(revalidatePath);
 const listAspspsMock = vi.fn();
 const startAuthorizationMock = vi.fn();
@@ -267,59 +258,6 @@ describe("discardConnectionAction", () => {
 
     expect(result.success).toBe(false);
     expect(discardMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("syncNowAction", () => {
-  it("returns not found for another user's connection without syncing", async () => {
-    findMock.mockResolvedValue(null);
-
-    const result = await syncNowAction(form({ connectionId: CONNECTION_ID }));
-
-    expect(result).toEqual({ success: false, error: "Connection not found" });
-    expect(syncMock).not.toHaveBeenCalled();
-  });
-
-  it("refuses to sync a pending connection", async () => {
-    findMock.mockResolvedValue(PENDING);
-
-    const result = await syncNowAction(form({ connectionId: CONNECTION_ID }));
-
-    expect(result.success).toBe(false);
-    expect(syncMock).not.toHaveBeenCalled();
-  });
-
-  it("syncs the user's accounts and refreshes the page", async () => {
-    findMock.mockResolvedValue(ACTIVE);
-    listAccountsMock.mockResolvedValue([]);
-    syncMock.mockResolvedValue({ ok: true, insertedBooked: 2 });
-
-    const result = await syncNowAction(form({ connectionId: CONNECTION_ID }));
-
-    expect(result).toEqual({ success: true });
-    expect(listAccountsMock).toHaveBeenCalledWith("u-1", CONNECTION_ID);
-    expect(syncMock).toHaveBeenCalledWith(
-      expect.objectContaining({ connectionId: CONNECTION_ID, accounts: [] })
-    );
-    expect(revalidateMock).toHaveBeenCalled();
-  });
-
-  it("returns the sync error message", async () => {
-    findMock.mockResolvedValue(ACTIVE);
-    listAccountsMock.mockResolvedValue([]);
-    syncMock.mockResolvedValue({
-      ok: false,
-      insertedBooked: 0,
-      error: "Main: ASPSP_RATE_LIMIT_EXCEEDED",
-    });
-
-    const result = await syncNowAction(form({ connectionId: CONNECTION_ID }));
-
-    expect(result).toEqual({
-      success: false,
-      error: "Main: ASPSP_RATE_LIMIT_EXCEEDED",
-    });
-    expect(revalidateMock).toHaveBeenCalled();
   });
 });
 

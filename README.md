@@ -61,6 +61,8 @@ ENABLE_BANKING_REDIRECT_URL=https://localhost:3000/api/finances/callback  # must
 ENABLE_BANKING_PRIVATE_KEY="..." # the application's private key; multi-line quoted value, bare base64 or full PEM
 ```
 
+Vercel Cron calls `/api/finances/sync` twice a day (see `vercel.json`) to sync every connected bank. It needs `CRON_SECRET` in the production environment: any random string of 16+ characters, which Vercel sends as a bearer token. Without it the route rejects every call and nothing syncs.
+
 Enable Banking only accepts `https` redirect URLs, so run the dev server with `pnpm next dev --experimental-https` when working on the finances feature.
 
 ## 🚢 Deploys and migrations
