@@ -5,6 +5,9 @@ import { query } from "@/lib/db";
 import { isUuid } from "./ids";
 import type { PsuType } from "./types";
 
+const MIN_SYNC_INTERVAL_MS = 60 * 60 * 1000;
+const FAILURES_BEFORE_NOTICE = 2;
+
 interface BankConnectionBase {
   id: string;
   aspspName: string;
@@ -181,13 +184,84 @@ export async function countMovementsForConnection(
   return Number(row?.count ?? 0);
 }
 
+/** An error extends the streak of failures; a success clears it. */
 export async function recordSyncResult(
   connectionId: string,
   result: { at: Date; error: string | null }
 ): Promise<void> {
   await query(
-    `UPDATE bank_connections SET last_synced_at = $2, last_sync_error = $3 WHERE id = $1`,
+    `UPDATE bank_connections
+     SET last_synced_at = $2,
+         last_sync_error = $3,
+         consecutive_sync_failures =
+           CASE WHEN $3::text IS NULL THEN 0 ELSE consecutive_sync_failures + 1 END,
+         sync_failure_notified_at =
+           CASE WHEN $3::text IS NULL THEN NULL ELSE sync_failure_notified_at END
+     WHERE id = $1`,
     [connectionId, result.at, result.error]
+  );
+}
+
+export interface ConnectionToSync {
+  id: string;
+  userId: string;
+  aspspName: string;
+  userEmail: string;
+}
+
+interface ConnectionToSyncRow {
+  id: string;
+  user_id: string;
+  aspsp_name: string;
+  user_email: string;
+}
+
+/**
+ * Every user's active connections with a valid consent. For the scheduled job
+ * only: it is not scoped to a user. Recently synced ones are skipped, so a run
+ * delivered twice does not count as two failures.
+ */
+export async function listConnectionsToSync(
+  now: Date
+): Promise<ConnectionToSync[]> {
+  const result = await query(
+    `SELECT c.id, c.user_id, c.aspsp_name, u.email AS user_email
+     FROM bank_connections c
+     JOIN "user" u ON u.id = c.user_id
+     WHERE c.status = 'active' AND c.discarded_at IS NULL AND c.valid_until > $1
+       AND (c.last_synced_at IS NULL OR c.last_synced_at < $2)
+     ORDER BY c.created_at`,
+    [now, new Date(now.getTime() - MIN_SYNC_INTERVAL_MS)]
+  );
+  return (result.rows as ConnectionToSyncRow[]).map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    aspspName: row.aspsp_name,
+    userEmail: row.user_email,
+  }));
+}
+
+/** True while a long enough streak of failures has not been emailed yet. */
+export async function isSyncFailureNoticeDue(
+  connectionId: string
+): Promise<boolean> {
+  const result = await query(
+    `SELECT 1
+     FROM bank_connections
+     WHERE id = $1 AND consecutive_sync_failures >= $2
+       AND sync_failure_notified_at IS NULL`,
+    [connectionId, FAILURES_BEFORE_NOTICE]
+  );
+  return result.rows.length > 0;
+}
+
+export async function markSyncFailureNotified(
+  connectionId: string,
+  at: Date
+): Promise<void> {
+  await query(
+    `UPDATE bank_connections SET sync_failure_notified_at = $2 WHERE id = $1`,
+    [connectionId, at]
   );
 }
 

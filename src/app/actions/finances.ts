@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireFinances } from "@/lib/auth-guards";
-import { listAccountsForConnection } from "@/lib/services/finances/accounts";
 import { createBankingClient } from "@/lib/services/finances/client";
 import { getEnableBankingConfig } from "@/lib/services/finances/config";
 import {
@@ -14,7 +13,6 @@ import {
   findConnectionForUser,
 } from "@/lib/services/finances/connections";
 import { computeValidUntil } from "@/lib/services/finances/consent";
-import { syncConnection } from "@/lib/services/finances/sync";
 import type { PsuType, Result } from "@/lib/services/finances/types";
 import { PSU_TYPE } from "@/lib/services/finances/types";
 
@@ -23,7 +21,6 @@ type ActionResult = { success: true } | ActionFailure;
 
 const NOT_FOUND = "Connection not found";
 const OVERVIEW_PATH = "/[locale]/finances";
-const DETAIL_PATH = "/[locale]/finances/[connectionId]";
 
 function failure(error: string): ActionFailure {
   return { success: false, error };
@@ -209,38 +206,6 @@ export async function deleteBankDataAction(
     return { success: true };
   } catch (error) {
     console.error("Deleting bank data failed:", error);
-    return failure(errorMessage(error));
-  }
-}
-
-/** Fetches balances and movements of an active connection now. */
-export async function syncNowAction(formData: FormData): Promise<ActionResult> {
-  const connectionId = String(formData.get("connectionId") ?? "");
-  try {
-    const session = await requireFinances();
-    const connection = await findConnectionForUser(
-      session.user.id,
-      connectionId
-    );
-    if (!connection || connection.status !== "active") {
-      return failure(NOT_FOUND);
-    }
-
-    const accounts = await listAccountsForConnection(
-      session.user.id,
-      connection.id
-    );
-    const result = await syncConnection({
-      client: createBankingClient(getEnableBankingConfig()),
-      connectionId: connection.id,
-      accounts,
-      now: new Date(),
-    });
-    revalidatePath(DETAIL_PATH, "page");
-    revalidatePath(OVERVIEW_PATH, "page");
-    return result.ok ? { success: true } : failure(result.error);
-  } catch (error) {
-    console.error("Syncing bank connection failed:", error);
     return failure(errorMessage(error));
   }
 }
