@@ -1,6 +1,6 @@
 /**
- * Preview deployments share the production database, so only a production
- * deployment may migrate it.
+ * Only a production deployment may migrate: previews run on their own copy of
+ * the database (a Neon branch).
  */
 export function shouldRunDeployMigrations(
   env: Record<string, string | undefined>
