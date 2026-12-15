@@ -7,6 +7,7 @@ import { useState } from "react";
 import { createPaymentAction, deletePaymentAction, updatePaymentAction } from "@/app/actions/renovations";
 import { RenovationPayment, RenovationTask } from "@/lib/types/renovations";
 import { Button } from "@/systemUI/components/Button/Button";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 import styles from "../page.module.css";
 
@@ -18,6 +19,7 @@ interface PaymentsTabProps {
 
 export function PaymentsTab({ payments, tasks, onRefresh }: PaymentsTabProps) {
   const t = useTranslations("Renovations");
+  const confirmDanger = useDangerConfirm();
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [editingPayment, setEditingPayment] = useState<RenovationPayment | null>(null);
   const [groupByTask, setGroupByTask] = useState(false);
@@ -55,7 +57,7 @@ export function PaymentsTab({ payments, tasks, onRefresh }: PaymentsTabProps) {
   };
 
   const handleDeletePayment = async (id: string) => {
-    if (window.confirm(t("confirmDelete"))) {
+    if (await confirmDanger({ title: t("confirmDelete") })) {
       await deletePaymentAction(id);
       await onRefresh();
     }

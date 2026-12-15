@@ -171,7 +171,8 @@
     "currentAccess": "Acceso Actual",
     "noAccess": "Aún no hay nadie con acceso.",
     "confirmRemove": "¿Estás seguro de que deseas eliminar este usuario?",
-    "errorGeneric": "Error al compartir"
+    "errorGeneric": "Error al compartir",
+    "remove": "Quitar"
   },
   "Admin": {
     "dashboard": "Panel de Administración",
@@ -375,10 +376,11 @@
     "emptyLocations": "No hay habitaciones o almacenaje aún.",
     "emptyItems": "No hay elementos guardados aquí.",
     "delete": "Eliminar",
-    "confirmDelete": "¿Estás seguro de que quieres eliminar este elemento? Si es un espacio/caja, se eliminará todo su contenido.",
+    "confirmDelete": "¿Estás seguro de que quieres eliminar este elemento?",
     "uploadImages": "Subir Imágenes",
     "images": "Imágenes",
-    "locationPath": "Encontrado en"
+    "locationPath": "Encontrado en",
+    "confirmDeleteDescription": "Si es un espacio/caja, se eliminará todo su contenido."
   },
   "Commute": {
     "title": "Rutas al Trabajo",
@@ -420,7 +422,7 @@
     "setDefaultError": "No se pudo marcar como principal",
     "deleteConfig": "Eliminar esta configuración",
     "deleteConfigError": "No se pudo eliminar la configuración",
-    "confirmDeleteConfig": "¿Eliminar esta configuración y todas sus rutas? No se puede deshacer.",
+    "confirmDeleteConfig": "¿Eliminar esta configuración y todas sus rutas?",
     "viewToday": "Ver mi ruta de hoy",
     "newConfigTitle": "Nueva configuración de ruta",
     "editConfigTitle": "Editar configuración de ruta",
@@ -720,5 +722,11 @@
       "noMonths": "Aún no hay movimientos guardados.",
       "unknownMovement": "Movimiento"
     }
+  },
+  "DangerConfirm": {
+    "cancel": "Cancelar",
+    "confirm": "Eliminar",
+    "irreversible": "Esta acción no se puede deshacer.",
+    "typeToConfirm": "Escribe <code>{text}</code> para confirmar"
   }
 }

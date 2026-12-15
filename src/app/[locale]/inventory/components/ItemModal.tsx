@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { InventoryItem, InventoryItemImage } from "@/lib/types/inventory";
 import { Button } from "@/systemUI/components/Button/Button";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 import styles from "../page.module.css";
 
@@ -24,6 +25,7 @@ export default function ItemModal({
   onSaved,
 }: ItemModalProps) {
   const t = useTranslations("Inventory");
+  const confirmDanger = useDangerConfirm();
 
   const [name, setName] = useState(existingItem?.name || "");
   const [description, setDescription] = useState(
@@ -153,7 +155,13 @@ export default function ItemModal({
 
   const handleDelete = async () => {
     if (!existingItem) return;
-    if (!window.confirm(t("confirmDelete"))) return;
+    if (
+      !(await confirmDanger({
+        title: t("confirmDelete"),
+        description: t("confirmDeleteDescription"),
+      }))
+    )
+      return;
     try {
       const res = await fetch(`/api/inventory/items/${existingItem.id}`, {
         method: "DELETE",
@@ -287,12 +295,14 @@ export default function ItemModal({
                 {/* Show pending images for new item */}
                 {!existingItem && pendingImages.map((file, idx) => (
                   <div key={idx} style={{ position: "relative", minWidth: "100px" }}>
-                    <img 
-                       src={URL.createObjectURL(file)} 
-                       alt="Pending" 
-                       width={100} 
-                       height={100} 
-                       style={{ objectFit: "cover", borderRadius: "8px" }} 
+                    {/* A local blob: URL can't go through the image optimizer. */}
+                    <Image
+                      src={URL.createObjectURL(file)}
+                      alt="Pending"
+                      width={100}
+                      height={100}
+                      unoptimized
+                      style={{ objectFit: "cover", borderRadius: "8px" }}
                     />
                     <button
                       type="button"

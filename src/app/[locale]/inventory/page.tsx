@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { InventoryLocation } from "@/lib/types/inventory";
 import { Button } from "@/systemUI/components/Button/Button";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 
 import styles from "./page.module.css";
@@ -24,6 +25,7 @@ function LocationIcon({ type }: { type: string }) {
 
 export default function InventoryDashboard() {
   const t = useTranslations("Inventory");
+  const confirmDanger = useDangerConfirm();
   const locale = useLocale();
   const router = useRouter();
 
@@ -90,7 +92,13 @@ export default function InventoryDashboard() {
 
   const handleDeleteLocationCard = async (locId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!window.confirm(t("confirmDelete"))) return;
+    if (
+      !(await confirmDanger({
+        title: t("confirmDelete"),
+        description: t("confirmDeleteDescription"),
+      }))
+    )
+      return;
     try {
       const res = await fetch(`/api/inventory/locations/${locId}`, {
         method: "DELETE",

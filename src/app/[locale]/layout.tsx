@@ -8,6 +8,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 
 import { Locale, routing } from "@/i18n/routing";
+import { DangerConfirmProvider } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -59,7 +60,7 @@ export default async function LocaleLayout({
     <html lang={locale}>
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <NextIntlClientProvider messages={messages}>
-          {children}
+          <DangerConfirmProvider>{children}</DangerConfirmProvider>
           <SpeedInsights />
         </NextIntlClientProvider>
       </body>

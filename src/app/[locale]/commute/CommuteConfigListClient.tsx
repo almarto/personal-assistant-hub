@@ -9,6 +9,7 @@ import { Link } from "@/i18n/routing";
 import type { CommuteConfigSummary } from "@/lib/services/commute/config";
 import { Button } from "@/systemUI/components/Button/Button";
 import { Card } from "@/systemUI/components/Card/Card";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 import styles from "./CommuteConfigListClient.module.css";
 
@@ -18,6 +19,7 @@ interface Props {
 
 export function CommuteConfigListClient({ configs: initialConfigs }: Props) {
   const t = useTranslations("Commute");
+  const confirmDanger = useDangerConfirm();
   const [configs, setConfigs] = useState(initialConfigs);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -33,8 +35,14 @@ export function CommuteConfigListClient({ configs: initialConfigs }: Props) {
     });
   }
 
-  function handleDelete(configId: string) {
-    if (!window.confirm(t("confirmDeleteConfig"))) return;
+  async function handleDelete(configId: string) {
+    if (
+      !(await confirmDanger({
+        title: t("confirmDeleteConfig"),
+        irreversible: true,
+      }))
+    )
+      return;
     startTransition(async () => {
       const result = await deleteCommuteConfigAction(configId);
       if (!result.success) {

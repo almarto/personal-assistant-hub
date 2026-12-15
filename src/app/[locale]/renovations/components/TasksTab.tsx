@@ -7,6 +7,7 @@ import { useState } from "react";
 import { createTaskAction, deleteTaskAction, updateTaskAction } from "@/app/actions/renovations";
 import { RenovationGroup, RenovationTask } from "@/lib/types/renovations";
 import { Button } from "@/systemUI/components/Button/Button";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 import { getTaskRemaining } from "../lib/calculations";
 import styles from "../page.module.css";
@@ -19,6 +20,7 @@ interface TasksTabProps {
 
 export function TasksTab({ tasks, groups, onRefresh }: TasksTabProps) {
   const t = useTranslations("Renovations");
+  const confirmDanger = useDangerConfirm();
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [editingTask, setEditingTask] = useState<RenovationTask | null>(null);
   const [taskStartDate, setTaskStartDate] = useState("");
@@ -58,7 +60,7 @@ export function TasksTab({ tasks, groups, onRefresh }: TasksTabProps) {
   };
 
   const handleDeleteTask = async (id: string) => {
-    if (window.confirm(t("confirmDelete"))) {
+    if (await confirmDanger({ title: t("confirmDelete") })) {
       await deleteTaskAction(id);
       await onRefresh();
     }

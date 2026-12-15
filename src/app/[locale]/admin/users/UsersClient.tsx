@@ -8,6 +8,7 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { User } from "@/lib/types/user";
 import { Button } from "@/systemUI/components/Button/Button";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 import styles from "./page.module.css";
 import { UserCard } from "./UserCard";
@@ -19,6 +20,7 @@ interface UsersClientProps {
 
 export default function UsersClient({ initialUsers }: UsersClientProps) {
   const t = useTranslations("Admin");
+  const confirmDanger = useDangerConfirm();
   const router = useRouter();
   const [isCreating, setIsCreating] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -41,7 +43,7 @@ export default function UsersClient({ initialUsers }: UsersClientProps) {
   };
 
   const handleDeleteUser = async (userId: string) => {
-    if (!confirm(t("confirmDelete"))) return;
+    if (!(await confirmDanger({ title: t("confirmDelete") }))) return;
     try {
       await authClient.admin.removeUser({
         userId,

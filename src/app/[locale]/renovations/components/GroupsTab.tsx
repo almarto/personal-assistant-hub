@@ -7,6 +7,7 @@ import { useState } from "react";
 import { createGroupAction, deleteGroupAction, updateGroupAction } from "@/app/actions/renovations";
 import { RenovationGroup } from "@/lib/types/renovations";
 import { Button } from "@/systemUI/components/Button/Button";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 import styles from "../page.module.css";
 
@@ -17,6 +18,7 @@ interface GroupsTabProps {
 
 export function GroupsTab({ groups, onRefresh }: GroupsTabProps) {
   const t = useTranslations("Renovations");
+  const confirmDanger = useDangerConfirm();
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [editingGroup, setEditingGroup] = useState<RenovationGroup | null>(null);
   const [groupStartDate, setGroupStartDate] = useState("");
@@ -51,7 +53,7 @@ export function GroupsTab({ groups, onRefresh }: GroupsTabProps) {
   };
 
   const handleDeleteGroup = async (id: string) => {
-    if (window.confirm(t("confirmDelete"))) {
+    if (await confirmDanger({ title: t("confirmDelete") })) {
       await deleteGroupAction(id);
       await onRefresh();
     }
