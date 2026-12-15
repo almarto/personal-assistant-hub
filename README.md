@@ -67,9 +67,13 @@ Enable Banking only accepts `https` redirect URLs, so run the dev server with `p
 
 ## 🚢 Deploys and migrations
 
-Vercel builds with the `vercel-build` script, which runs the migrations before `next build` **only on production deployments** (`VERCEL_ENV=production`). Preview deployments share the production database, so they skip migrations and just build. A failed migration fails the production deploy. Locally, `pnpm migrate` (`.env`) and `pnpm migrate:prod` (`.env.production`) work as before.
+Vercel builds with the `vercel-build` script, which runs the migrations before `next build` **only on production deployments** (`VERCEL_ENV=production`). Preview deployments skip migrations and just build. A failed migration fails the production deploy. Locally, `pnpm migrate` (`.env`) and `pnpm migrate:prod` (`.env.production`) work as before.
 
 For this to happen, the project's Build Command in Vercel must not be overridden.
+
+Each preview gets its own Neon database branch, `preview/<git-branch>`, copied from the Neon project's default branch. Since previews skip migrations, a PR that adds one runs its preview without the new schema.
+
+Neon's free plan allows 10 branches, and deploys fail with "Resource provisioning failed" once they run out. The `neon-preview-cleanup` workflow deletes a PR's branch when the PR closes. It needs two repository secrets: `NEON_PROJECT_ID` and `NEON_API_KEY` (use a project-scoped key). Add both as Dependabot secrets too, for the PRs Dependabot closes itself.
 
 ## 📁 Layout
 

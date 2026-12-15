@@ -1,0 +1,54 @@
+name: Neon preview cleanup
+
+# Neon creates a database branch, preview/<git-branch>, for every Vercel preview
+# and only deletes it when Vercel deletes the deployment. Vercel keeps the last
+# 20 previews, while Neon's free plan stops at 10 branches. Past that limit every
+# deploy fails with "Resource provisioning failed".
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  delete-branch:
+    name: Delete the PR's database branch
+    # PRs from forks get no secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # Calls the API directly, not through an action: the key can delete any
+      # data in the Neon project, so no third-party code should receive it.
+      - name: Delete the branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+          # Set by whoever opens the PR, so never put it inside the script.
+          BRANCH_NAME: preview/${{ github.event.pull_request.head.ref }}
+        run: |
+          if [[ -z "$NEON_API_KEY" || -z "$NEON_PROJECT_ID" ]]; then
+            echo "::error::Set the NEON_API_KEY and NEON_PROJECT_ID secrets (see README)"
+            exit 1
+          fi
+
+          api="https://console.neon.tech/api/v2/projects/${NEON_PROJECT_ID}/branches"
+          neon() {
+            curl -sS --fail-with-body --retry 3 --retry-all-errors \
+              -H "Authorization: Bearer ${NEON_API_KEY}" "$@"
+          }
+
+          # "search" also returns partial matches, so compare the whole name.
+          branches="$(neon --get --data-urlencode "search=${BRANCH_NAME}" "$api")"
+          id="$(jq -r --arg name "$BRANCH_NAME" \
+            '.branches[] | select(.name == $name and (.default or .protected | not)) | .id' \
+            <<< "$branches")"
+
+          if [[ -z "$id" ]]; then
+            echo "No database branch for this PR; nothing to delete."
+            exit 0
+          fi
+
+          neon -X DELETE "${api}/${id}" > /dev/null
+          echo "Deleted the PR's database branch."
