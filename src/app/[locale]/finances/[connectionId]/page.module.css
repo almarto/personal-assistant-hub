@@ -130,19 +130,19 @@
 
 .deleteButton {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-  color: #b91c1c;
+  color: var(--color-danger);
   background: none;
   border: none;
-  border-radius: 10px;
-  padding: 0 14px;
+  border-radius: var(--border-radius-md);
+  padding: 0 var(--spacing-md);
   min-height: 44px;
   cursor: pointer;
 }
 
 .deleteButton:hover:not(:disabled) {
-  background: #fef2f2;
+  background: var(--color-danger-surface);
 }
 
 .deleteButton:disabled {
@@ -151,7 +151,7 @@
 }
 
 .deleteButton:focus-visible {
-  outline: 3px solid #fca5a5;
+  outline: 3px solid var(--color-danger-focus);
   outline-offset: 2px;
 }
 
