@@ -4,8 +4,9 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --experimental-https",
     "build": "next build",
+    "vercel-build": "tsx scripts/deploy-migrate.ts && next build",
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write .",

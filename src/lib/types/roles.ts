@@ -7,6 +7,7 @@ export const APP_ROLE = {
   SCHEDULE_MANAGER: "schedule_manager",
   TRIP_PLANNER: "trip_planner",
   PURCHASES: "purchases",
+  FINANCES: "finances",
 } as const;
 
 export type AppRole = (typeof APP_ROLE)[keyof typeof APP_ROLE];

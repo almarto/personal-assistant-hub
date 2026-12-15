@@ -9,7 +9,15 @@ interface PageLayoutProps {
   children: React.ReactNode;
   headerContent?: React.ReactNode;
   showLogo?: boolean;
-  theme?: "hub" | "baby" | "schedule" | "admin" | "profile" | "wellness" | "purchases";
+  theme?:
+    | "hub"
+    | "baby"
+    | "schedule"
+    | "admin"
+    | "profile"
+    | "wellness"
+    | "purchases"
+    | "finances";
 }
 
 export const PageLayout = ({

@@ -57,6 +57,10 @@ export async function requirePurchases() {
   return requireAppRole(APP_ROLE.PURCHASES);
 }
 
+export async function requireFinances() {
+  return requireAppRole(APP_ROLE.FINANCES);
+}
+
 export class NotInFamilyError extends Error {
   constructor() {
     super("User does not belong to any family");
