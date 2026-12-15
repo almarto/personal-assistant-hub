@@ -295,12 +295,14 @@ export default function ItemModal({
                 {/* Show pending images for new item */}
                 {!existingItem && pendingImages.map((file, idx) => (
                   <div key={idx} style={{ position: "relative", minWidth: "100px" }}>
-                    <img 
-                       src={URL.createObjectURL(file)} 
-                       alt="Pending" 
-                       width={100} 
-                       height={100} 
-                       style={{ objectFit: "cover", borderRadius: "8px" }} 
+                    {/* A local blob: URL can't go through the image optimizer. */}
+                    <Image
+                      src={URL.createObjectURL(file)}
+                      alt="Pending"
+                      width={100}
+                      height={100}
+                      unoptimized
+                      style={{ objectFit: "cover", borderRadius: "8px" }}
                     />
                     <button
                       type="button"

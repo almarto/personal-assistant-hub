@@ -6,6 +6,20 @@
   --color-surface: #ffffff;
   --color-text: #2d3748;
   --color-text-secondary: #4a5568;
+  --color-surface-muted: #f8fafc;
+  --color-border: #cbd5e1;
+  --color-border-subtle: #e5e7eb;
+  --color-overlay: rgba(11, 31, 51, 0.55);
+
+  /* Destructive actions */
+  --color-danger: #b91c1c;
+  --color-danger-disabled: #e8a3a3;
+  --color-danger-focus: #fca5a5;
+  --color-danger-surface: #fef2f2;
+  --color-danger-soft: #fee2e2;
+  --color-danger-border: #fecaca;
+  --color-danger-text: #7f1d1d;
+  --color-on-danger: #ffffff;
   /* App Themes */
   /* (Moved to end of file) */
 
@@ -38,6 +52,7 @@
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 24px 60px rgba(0, 0, 0, 0.3);
 }
 
 /* App Themes */
