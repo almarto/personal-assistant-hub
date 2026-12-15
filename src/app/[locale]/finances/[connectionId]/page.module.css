@@ -83,36 +83,6 @@
   color: var(--fin-muted);
 }
 
-.syncForm {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  max-width: 360px;
-}
-
-.syncButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: var(--font-weight-semibold);
-  color: var(--fin-accent);
-  background: #ffffff;
-  border: 1px solid var(--fin-accent);
-  border-radius: 10px;
-  padding: 0 16px;
-  min-height: 44px;
-  cursor: pointer;
-}
-
-.syncButton:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-.syncButton:focus-visible,
 .scrollButton:focus-visible,
 .accountCard:focus-visible,
 .monthArrow:focus-visible {
@@ -578,7 +548,6 @@
     flex-basis: auto;
   }
 
-  .syncForm,
   .deleteArea {
     align-items: flex-start;
   }

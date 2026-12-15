@@ -8,7 +8,7 @@ import { Link } from "@/i18n/routing";
 import type { Aspsp, PsuType } from "@/lib/services/finances/types";
 import { PSU_TYPE } from "@/lib/services/finances/types";
 
-import { bankKey, countryName } from "../format";
+import { bankKey, countryName, defaultCountry } from "../format";
 import { BankLogo } from "./BankLogo";
 import styles from "./BankPicker.module.css";
 
@@ -59,7 +59,9 @@ export function BankPicker({
   const t = useTranslations("Finances.picker");
   const locale = useLocale();
   const [query, setQuery] = useState("");
-  const [country, setCountry] = useState<string>(ALL_COUNTRIES);
+  const [country, setCountry] = useState<string>(
+    () => defaultCountry(banks.map((bank) => bank.country)) ?? ALL_COUNTRIES
+  );
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [psuType, setPsuType] = useState<PsuType>(PSU_TYPE.PERSONAL);
 
