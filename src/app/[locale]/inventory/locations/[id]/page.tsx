@@ -7,6 +7,7 @@ import React, { use, useState } from "react";
 
 import { InventoryItem } from "@/lib/types/inventory";
 import { Button } from "@/systemUI/components/Button/Button";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 
 import ItemModal from "../../components/ItemModal";
@@ -21,6 +22,7 @@ export default function LocationView({
   const unwrappedParams = use(params);
   const { id } = unwrappedParams;
   const t = useTranslations("Inventory");
+  const confirmDanger = useDangerConfirm();
   const locale = useLocale();
   const router = useRouter();
 
@@ -68,7 +70,13 @@ export default function LocationView({
   };
 
   const handleDeleteLocation = async () => {
-    if (!window.confirm(t("confirmDelete"))) return;
+    if (
+      !(await confirmDanger({
+        title: t("confirmDelete"),
+        description: t("confirmDeleteDescription"),
+      }))
+    )
+      return;
     try {
       const res = await fetch(`/api/inventory/locations/${id}`, {
         method: "DELETE",
@@ -83,7 +91,13 @@ export default function LocationView({
 
   const handleDeleteSubLocation = async (locId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!window.confirm(t("confirmDelete"))) return;
+    if (
+      !(await confirmDanger({
+        title: t("confirmDelete"),
+        description: t("confirmDeleteDescription"),
+      }))
+    )
+      return;
     try {
       const res = await fetch(`/api/inventory/locations/${locId}`, {
         method: "DELETE",
@@ -98,7 +112,13 @@ export default function LocationView({
 
   const handleDeleteItem = async (itemId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!window.confirm(t("confirmDelete"))) return;
+    if (
+      !(await confirmDanger({
+        title: t("confirmDelete"),
+        description: t("confirmDeleteDescription"),
+      }))
+    )
+      return;
     try {
       const res = await fetch(`/api/inventory/items/${itemId}`, {
         method: "DELETE",

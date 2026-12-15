@@ -13,6 +13,7 @@ import {
 } from "@/app/actions/baby";
 import { BabyShare } from "@/lib/services/babies";
 import { Button } from "@/systemUI/components/Button/Button";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 import styles from "./ShareBabyButton.module.css";
 
@@ -32,6 +33,7 @@ export default function ShareBabyButton({
   babyName,
 }: ShareBabyButtonProps) {
   const t = useTranslations("ShareBaby");
+  const confirmDanger = useDangerConfirm();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [role, setRole] = useState<"parent" | "caregiver">("caregiver");
@@ -76,7 +78,13 @@ export default function ShareBabyButton({
   };
 
   const handleUnshare = async (userId: string) => {
-    if (!confirm(t("confirmRemove"))) return;
+    if (
+      !(await confirmDanger({
+        title: t("confirmRemove"),
+        confirmLabel: t("remove"),
+      }))
+    )
+      return;
     await unshareBabyAction(babyId, userId);
     loadData();
   };

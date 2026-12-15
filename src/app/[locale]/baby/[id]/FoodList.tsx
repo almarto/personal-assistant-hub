@@ -12,6 +12,7 @@ import { useRouter } from "@/i18n/routing";
 import { FoodEntry } from "@/lib/services/foods";
 import { Button } from "@/systemUI/components/Button/Button";
 import { Card } from "@/systemUI/components/Card/Card";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 import styles from "../baby.module.css";
 import { CATEGORY_CONFIG, FEEDBACK_CONFIG, REACTION_CONFIG } from "./constants";
@@ -19,6 +20,7 @@ import { FoodListFilters } from "./FoodListFilters";
 
 export default function FoodList({ foods, canDelete = false, babyId }: { foods: FoodEntry[]; canDelete?: boolean; babyId?: string }) {
   const t = useTranslations("Food");
+  const confirmDanger = useDangerConfirm();
   const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [isForbiddenModalOpen, setIsForbiddenModalOpen] = useState(false);
@@ -66,7 +68,7 @@ export default function FoodList({ foods, canDelete = false, babyId }: { foods: 
 
   const handleDelete = async (foodId: string) => {
     if (!babyId) return;
-    if (!confirm(t("confirmDelete"))) return;
+    if (!(await confirmDanger({ title: t("confirmDelete") }))) return;
 
     setDeletingId(foodId);
     const result = await deleteFoodEntryAction(foodId, babyId);

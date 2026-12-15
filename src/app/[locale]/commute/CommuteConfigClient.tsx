@@ -18,6 +18,7 @@ import type { CommuteConfigDetail, CommuteRouteDetail } from "@/lib/services/com
 import type { LatLng } from "@/lib/services/commute/types";
 import { Button } from "@/systemUI/components/Button/Button";
 import { Card } from "@/systemUI/components/Card/Card";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 import styles from "./CommuteConfigClient.module.css";
 
@@ -52,6 +53,7 @@ function formatLatLng(point: LatLng): string {
 
 export function CommuteConfigClient(props: CommuteConfigClientProps) {
   const t = useTranslations("Commute");
+  const confirmDanger = useDangerConfirm();
   const router = useRouter();
 
   const initial = props.mode === "edit" ? props.config : null;
@@ -109,9 +111,15 @@ export function CommuteConfigClient(props: CommuteConfigClientProps) {
     });
   }
 
-  function handleDeleteConfig() {
+  async function handleDeleteConfig() {
     if (props.mode !== "edit") return;
-    if (!window.confirm(t("confirmDeleteConfig"))) return;
+    if (
+      !(await confirmDanger({
+        title: t("confirmDeleteConfig"),
+        irreversible: true,
+      }))
+    )
+      return;
     startTransition(async () => {
       const result = await deleteCommuteConfigAction(props.config.id);
       if (!result.success) {

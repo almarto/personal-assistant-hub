@@ -13,6 +13,7 @@ import {
 } from "@/app/actions/renovations";
 import { RenovationLoan, RenovationLoanRepayment } from "@/lib/types/renovations";
 import { Button } from "@/systemUI/components/Button/Button";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 import styles from "../page.module.css";
 
@@ -24,6 +25,7 @@ interface MoneyBorrowedTabProps {
 
 export function MoneyBorrowedTab({ loans, repayments, onRefresh }: MoneyBorrowedTabProps) {
   const t = useTranslations("Renovations");
+  const confirmDanger = useDangerConfirm();
   const [showLoanModal, setShowLoanModal] = useState(false);
   const [editingLoan, setEditingLoan] = useState<RenovationLoan | null>(null);
   const [repaymentLoanId, setRepaymentLoanId] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export function MoneyBorrowedTab({ loans, repayments, onRefresh }: MoneyBorrowed
   };
 
   const handleDeleteLoan = async (id: string) => {
-    if (window.confirm(t("confirmDelete"))) {
+    if (await confirmDanger({ title: t("confirmDelete") })) {
       await deleteLoanAction(id);
       await onRefresh();
     }
@@ -82,7 +84,7 @@ export function MoneyBorrowedTab({ loans, repayments, onRefresh }: MoneyBorrowed
   };
 
   const handleDeleteRepayment = async (id: string) => {
-    if (window.confirm(t("confirmDelete"))) {
+    if (await confirmDanger({ title: t("confirmDelete") })) {
       await deleteLoanRepaymentAction(id);
       await onRefresh();
     }

@@ -12,6 +12,7 @@ import {
 import { useRouter } from "@/i18n/routing";
 import { TripAttributeValue, TripWithDetails } from "@/lib/types/trips";
 import { Button } from "@/systemUI/components/Button/Button";
+import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
 import styles from "../page.module.css";
 import { InviteParticipantModal } from "./InviteParticipantModal";
@@ -24,6 +25,7 @@ interface EditTripModalProps {
 
 export function EditTripModal({ trip, attributeValues: initialValues, onClose }: EditTripModalProps) {
   const t = useTranslations("TripPlanner");
+  const confirmDanger = useDangerConfirm();
   const router = useRouter();
 
   const [attributeValues, setAttributeValues] = useState(initialValues);
@@ -73,7 +75,7 @@ export function EditTripModal({ trip, attributeValues: initialValues, onClose }:
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(t("confirmDelete"))) return;
+    if (!(await confirmDanger({ title: t("confirmDelete") }))) return;
     await deleteTripAction(trip.id);
     router.push("/trip-planner");
   };
