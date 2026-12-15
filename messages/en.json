@@ -721,7 +721,17 @@
       "today": "Today",
       "noMovements": "No movements this month.",
       "noMonths": "No movements stored yet.",
-      "unknownMovement": "Movement"
+      "unknownMovement": "Movement",
+      "deleteData": {
+        "button": "Delete data",
+        "deleting": "Deleting…",
+        "title": "Delete {bank} data",
+        "description": "{accounts, plural, one {# account} other {# accounts}}, their balances and {movements, plural, one {# stored movement} other {# stored movements}} from this bank will be deleted forever.",
+        "revokes": "If the bank is still connected, we'll also revoke read access.",
+        "confirm": "Delete data forever",
+        "confirmationText": "delete {bank}",
+        "failed": "Couldn't delete the data: {error}"
+      }
     }
   },
   "DangerConfirm": {

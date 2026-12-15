@@ -8,7 +8,9 @@ import { query } from "@/lib/db";
 
 import {
   activateConnectionByState,
+  countMovementsForConnection,
   createPendingConnection,
+  deleteConnection,
   discardConnection,
   findConnectionForUser,
   listConnectionsForUser,
@@ -223,5 +225,54 @@ describe("listConnectionsForUser", () => {
         validUntil: "2027-02-06T00:00:00.000Z",
       },
     ]);
+  });
+});
+
+describe("deleteConnection", () => {
+  beforeEach(() => queryMock.mockReset());
+
+  it("deletes only that user's row, whatever its status", async () => {
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [] } as never);
+
+    await expect(deleteConnection("u-1", CONNECTION_ID)).resolves.toBe(true);
+
+    const [sql, values] = queryMock.mock.calls[0];
+    expect(sql).toMatch(/^DELETE FROM bank_connections/);
+    expect(sql).toMatch(/user_id = \$/);
+    expect(sql).not.toContain("status");
+    expect(values).toEqual(["u-1", CONNECTION_ID]);
+  });
+
+  it("returns false when nothing matched", async () => {
+    queryMock.mockResolvedValue({ rowCount: 0, rows: [] } as never);
+
+    await expect(deleteConnection("u-2", CONNECTION_ID)).resolves.toBe(false);
+  });
+
+  it("ignores an id that is not a UUID without querying", async () => {
+    await expect(deleteConnection("u-1", "nope")).resolves.toBe(false);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("countMovementsForConnection", () => {
+  beforeEach(() => queryMock.mockReset());
+
+  it("counts the stored movements of that user's connection", async () => {
+    queryMock.mockResolvedValue({ rows: [{ count: "312" }] } as never);
+
+    await expect(
+      countMovementsForConnection("u-1", CONNECTION_ID)
+    ).resolves.toBe(312);
+
+    const [sql, values] = queryMock.mock.calls[0];
+    expect(sql).toContain("bank_transactions");
+    expect(sql).toMatch(/user_id = \$/);
+    expect(values).toEqual(["u-1", CONNECTION_ID]);
+  });
+
+  it("returns 0 for an id that is not a UUID without querying", async () => {
+    await expect(countMovementsForConnection("u-1", "nope")).resolves.toBe(0);
+    expect(queryMock).not.toHaveBeenCalled();
   });
 });

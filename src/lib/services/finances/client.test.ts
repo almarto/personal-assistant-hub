@@ -335,6 +335,37 @@ describe("createBankingClient", () => {
     expect(result.error.message).not.toContain("Bearer");
   });
 
+  it("revokes a session with DELETE /sessions/{id}", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ message: "OK" }));
+
+    const result = await client.deleteSession("s/1");
+
+    expect(lastRequest().url).toBe(`${BASE_URL}/sessions/s%2F1`);
+    expect(lastRequest().init.method).toBe("DELETE");
+    expect(lastRequest().init.body).toBeUndefined();
+    expect(result).toEqual({ ok: true, value: undefined });
+  });
+
+  it("accepts an empty body when revoking a session", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    await expect(client.deleteSession("s-1")).resolves.toEqual({
+      ok: true,
+      value: undefined,
+    });
+  });
+
+  it("returns an http error when revoking a session fails", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ error: "NOT_FOUND" }, 404));
+
+    const result = await client.deleteSession("s-1");
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { kind: "http", status: 404 },
+    });
+  });
+
   it("maps a network failure to a network error", async () => {
     const failingFetch: typeof fetch = async () => {
       throw new Error("socket hang up");

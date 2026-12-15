@@ -34,6 +34,8 @@ export interface BankingClient {
     params: StartAuthorizationParams
   ): Promise<Result<{ url: string }>>;
   createSession(code: string): Promise<Result<BankSession>>;
+  /** Revokes the session at Enable Banking (and, through it, at the bank). */
+  deleteSession(sessionId: string): Promise<Result<void>>;
   getBalances(accountUid: string): Promise<Result<AccountBalance[]>>;
   getTransactions(
     accountUid: string,
@@ -152,7 +154,7 @@ export function createBankingClient(
   nowSeconds: () => number = () => Math.floor(Date.now() / 1000)
 ): BankingClient {
   async function request<T>(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "DELETE",
     path: string,
     body?: unknown
   ): Promise<Result<T>> {
@@ -179,7 +181,9 @@ export function createBankingClient(
         };
       }
 
-      return { ok: true, value: (await response.json()) as T };
+      // DELETE may answer with an empty body.
+      const text = await response.text();
+      return { ok: true, value: (text ? JSON.parse(text) : null) as T };
     } catch (error) {
       return {
         ok: false,
@@ -236,6 +240,14 @@ export function createBankingClient(
         accounts: (data.accounts ?? []).map(toAccountInfo),
         validUntil: data.access.valid_until,
       }));
+    },
+
+    async deleteSession(sessionId) {
+      const result = await request<unknown>(
+        "DELETE",
+        `/sessions/${encodeURIComponent(sessionId)}`
+      );
+      return mapResult(result, () => undefined);
     },
 
     async getBalances(accountUid) {

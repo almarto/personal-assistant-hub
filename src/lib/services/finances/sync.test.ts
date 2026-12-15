@@ -90,6 +90,7 @@ function fakeClient(getTransactions: TransactionsHandler) {
     listAspsps: vi.fn(),
     startAuthorization: vi.fn(),
     createSession: vi.fn(),
+    deleteSession: vi.fn(),
     getBalances,
     getTransactions: transactions,
   };
