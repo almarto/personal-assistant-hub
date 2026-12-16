@@ -7,6 +7,7 @@
 - Passkeys work on the phone and in the computer's browser (Touch ID). One passkey, synced between devices, should be enough.
 - The login page offers Face ID or fingerprint, including after logging out. The password stays as a fallback.
 - The installed mobile app locks after 5 minutes away and on every fresh start.
+- The app offers to turn this on by itself, like many apps do, instead of waiting for the user to find it in the profile.
 - The lock is a screen over the app: it protects the screen, not the server.
 - Everything goes in one PR.
 
@@ -37,6 +38,26 @@ Login page                    Lock screen                 Profile
 - The button shows only if the browser supports passkeys. It waits for a tap and never prompts by itself.
 - After signing in, it follows `callbackUrl` with the same checks as the password login.
 - Cancelling the prompt is not an error. An unknown passkey (removed from the profile) shows a message suggesting the password.
+
+### Prompt to turn it on
+
+```
+┌─────────────────────────────────┐
+│  Use Face ID or fingerprint?    │
+│  Sign in without your password. │
+│                                 │
+│  Lock the app when I leave [●]  │  <- installed mobile app only
+│                                 │
+│  [ Turn on ]      Not now       │
+└─────────────────────────────────┘
+```
+
+- It appears on the home page for a signed-in user, right after logging in or when already signed in. Sessions last 30 days, so waiting for the next login could take weeks. Staying on the home page avoids interrupting a task.
+- **In the installed mobile app** it appears if the lock is off on that phone. "Turn on" adds a passkey, or checks the existing one, and turns on the lock unless its switch was turned off.
+- **In a browser** it appears only if passkeys are supported and the user has none yet. It does not mention the lock.
+- It uses the suggested passkey name, and asks for the password first if the login is more than a day old.
+- It is answered once per device: after "Turn on" succeeds or "Not now", it does not come back. Cancelling Face ID keeps it open to try again. The profile can always change the choice.
+- It never shows to trip guests or over the lock screen.
 
 ### Profile
 
@@ -70,6 +91,7 @@ Login page                    Lock screen                 Profile
 | Stored in | Key | Purpose |
 |---|---|---|
 | `localStorage` | `app-lock` | The lock is on for this phone |
+| `localStorage` | `passkey-prompt-answered` | The prompt was already answered on this device |
 | `sessionStorage` | `app-unlocked` | Missing on a fresh start or while locked |
 | `sessionStorage` | `app-hidden-at` | When the app was last hidden |
 
@@ -95,9 +117,9 @@ Login page                    Lock screen                 Profile
 
 ## Testing
 
-- **Unit:** the domain function, the lock decision (off, not installed, fresh start, before and after 5 minutes, invalid stored data), and the replaced session with `better-auth`'s memory adapter.
+- **Unit:** the domain function, the lock decision (off, not installed, fresh start, before and after 5 minutes, invalid stored data), when the prompt shows, and the replaced session with `better-auth`'s memory adapter.
 - **In a desktop browser:** Chrome's virtual authenticator on `https://localhost:3000` to add, sign in, unlock and remove.
-- **On the iPhone, after deploying:** add a passkey in the installed app, log out and back in, a quick app switch, 5 minutes away, a fresh start, and cancelling Face ID. Then Touch ID on the Mac with the same passkey.
+- **On the iPhone, after deploying:** accept the prompt in the installed app, log out and back in, a quick app switch, 5 minutes away, a fresh start, and cancelling Face ID. Then Touch ID on the Mac with the same passkey.
 
 ## Before merging
 
