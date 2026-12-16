@@ -1,7 +1,8 @@
+import { createHash, generateKeyPairSync, type KeyObject, sign } from "node:crypto";
+
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-import { createHash, generateKeyPairSync, type KeyObject, sign } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { requireSameUser } from "./passkey-owner";
