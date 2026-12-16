@@ -1,3 +1,5 @@
+import { clearLastPage } from "./last-page";
+
 /** What the app does in the browser when the session ends. */
 
 interface SessionResult {
@@ -57,6 +59,8 @@ export async function logOut(
     throw error;
   }
   if (!loggingOut) return;
+
+  clearLastPage();
   // A full load, unlike the router, also drops the signed-out user's pages.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.assign("/");

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("./last-page", () => ({ clearLastPage: vi.fn() }));
+
+import { clearLastPage } from "./last-page";
 import {
   goToSignIn,
   isLoggingOut,
@@ -76,6 +79,7 @@ describe("logOut", () => {
 
   beforeEach(() => {
     assign.mockReset();
+    vi.mocked(clearLastPage).mockReset();
     vi.stubGlobal("window", { location: { assign } });
   });
 
@@ -87,6 +91,7 @@ describe("logOut", () => {
     await logOut(async () => ({ error: { status: 500 } }));
 
     expect(assign).not.toHaveBeenCalled();
+    expect(clearLastPage).not.toHaveBeenCalled();
     expect(isLoggingOut()).toBe(false);
   });
 
@@ -100,7 +105,7 @@ describe("logOut", () => {
   });
 
   // Last: a successful logout leaves the flag on until the page reloads.
-  it("is marked as intentional, then loads home", async () => {
+  it("is marked as intentional, forgets the last page and loads home", async () => {
     let duringSignOut = false;
 
     await logOut(async () => {
@@ -110,6 +115,7 @@ describe("logOut", () => {
 
     expect(duringSignOut).toBe(true);
     expect(isLoggingOut()).toBe(true);
+    expect(clearLastPage).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith("/");
   });
 });

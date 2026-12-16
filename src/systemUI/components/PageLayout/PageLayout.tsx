@@ -3,6 +3,7 @@ import React from "react";
 import { Link } from "@/i18n/routing";
 import Navigation from "@/systemUI/components/Navigation/Navigation";
 
+import { LastPage } from "./LastPage";
 import styles from "./PageLayout.module.css";
 import { SessionGuard } from "./SessionGuard";
 
@@ -33,6 +34,7 @@ export const PageLayout = ({
   return (
     <div className={styles.container} data-theme={theme}>
       {requiresSession && <SessionGuard />}
+      <LastPage />
       <header className={styles.header}>
         {showLogo ? (
           <Link href="/" className={styles.logo}>
