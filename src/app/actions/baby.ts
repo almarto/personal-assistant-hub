@@ -1,9 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 
-import { auth } from "@/lib/auth";
 import {
   getBabyShares,
   getPotentialShareUsers,
@@ -11,14 +9,13 @@ import {
   unshareBaby,
   updateBaby,
 } from "@/lib/services/babies";
+import { getSession } from "@/lib/session";
 
 export async function updateBabyAction(
   babyId: string,
   data: { name?: string; birthDate?: string }
 ) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (!session) {
     return { success: false, error: "Unauthorized" };

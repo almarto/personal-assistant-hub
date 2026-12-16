@@ -1,12 +1,11 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { auth } from "@/lib/auth";
 import { getDefaultCommuteStatusForUser } from "@/lib/services/commute";
 import { resolveUserIdFromApiKey } from "@/lib/services/commute/config";
+import { getSession } from "@/lib/session";
 
 async function resolveUserId(req: Request): Promise<string | null> {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   if (session) {
     return session.user.id;
   }

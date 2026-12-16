@@ -1,8 +1,7 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { auth } from "@/lib/auth";
 import { resolveParticipantByToken } from "@/lib/services/trips";
+import { getSession } from "@/lib/session";
 
 export async function GET(
   req: Request,
@@ -20,7 +19,7 @@ export async function GET(
   const tripPath = `/trips/${participant.trip_id}`;
 
   if (participant.user_id) {
-    const session = await auth.api.getSession({ headers: await headers() });
+    const session = await getSession();
     if (session?.user.id === participant.user_id) {
       return NextResponse.redirect(new URL(`/es${tripPath}`, req.url));
     }

@@ -1,15 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 
-import { auth } from "@/lib/auth";
 import * as db from "@/lib/services/renovations";
+import { getSession } from "@/lib/session";
 
 async function requireUser() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
   if (!session) throw new Error("Unauthorized");
   return session.user.id;
 }
