@@ -127,11 +127,6 @@ export interface SetLogEntry {
   reps: number | null;
 }
 
-export interface LastSetLog {
-  log_date: string;
-  sets: SetLogEntry[];
-}
-
 export interface SessionLogForDate {
   notes: string | null;
   sets: (SetLogEntry & { exercise_id: string })[];

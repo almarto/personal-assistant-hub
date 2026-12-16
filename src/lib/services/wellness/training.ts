@@ -1,8 +1,8 @@
 import { pool, query } from "@/lib/db";
 import type {
   ExerciseDayForUser,
-  LastSetLog,
   SessionLogForDate,
+  SetLogEntry,
   Weekday,
 } from "@/lib/types/wellness";
 
@@ -19,12 +19,12 @@ export async function getExerciseDayForUser(
   if (dayResult.rows.length === 0) return null;
   const day = dayResult.rows[0];
 
-  const exercisesResult = await query(
-    `SELECT * FROM family_plan_exercises WHERE exercise_day_id = $1 ORDER BY exercise_order`,
-    [day.id]
-  );
-  const cardioResult = await query(`SELECT * FROM family_plan_cardio_blocks WHERE exercise_day_id = $1`, [
-    day.id,
+  const [exercisesResult, cardioResult] = await Promise.all([
+    query(
+      `SELECT * FROM family_plan_exercises WHERE exercise_day_id = $1 ORDER BY exercise_order`,
+      [day.id]
+    ),
+    query(`SELECT * FROM family_plan_cardio_blocks WHERE exercise_day_id = $1`, [day.id]),
   ]);
 
   return {
@@ -36,25 +36,35 @@ export async function getExerciseDayForUser(
   };
 }
 
-export async function getLastSetLog(userId: string, exerciseId: string): Promise<LastSetLog | null> {
-  const result = await query(
-    `SELECT tset.set_order, tset.weight_kg, tset.reps, tsl.log_date
-     FROM training_set_logs tset
-     JOIN training_session_logs tsl ON tsl.id = tset.session_log_id
-     WHERE tsl.user_id = $1 AND tset.exercise_id = $2
-       AND tsl.log_date = (
-         SELECT MAX(tsl2.log_date) FROM training_set_logs tset2
-         JOIN training_session_logs tsl2 ON tsl2.id = tset2.session_log_id
-         WHERE tsl2.user_id = $1 AND tset2.exercise_id = $2
-       )
-     ORDER BY tset.set_order ASC`,
-    [userId, exerciseId]
+/** The sets of the last day each exercise was logged, by exercise id. */
+export async function getLastSetsByExercise(
+  userId: string,
+  exerciseIds: string[]
+): Promise<Record<string, SetLogEntry[]>> {
+  const setsByExercise: Record<string, SetLogEntry[]> = Object.fromEntries(
+    exerciseIds.map((id) => [id, []])
   );
-  if (result.rows.length === 0) return null;
-  return {
-    log_date: result.rows[0].log_date,
-    sets: result.rows.map((r) => ({ set_order: r.set_order, weight_kg: r.weight_kg, reps: r.reps })),
-  };
+  if (exerciseIds.length === 0) return setsByExercise;
+
+  const result = await query(
+    `SELECT exercise_id, set_order, weight_kg, reps
+     FROM (
+       SELECT tset.exercise_id, tset.set_order, tset.weight_kg, tset.reps,
+              RANK() OVER (PARTITION BY tset.exercise_id ORDER BY tsl.log_date DESC) AS recency
+       FROM training_set_logs tset
+       JOIN training_session_logs tsl ON tsl.id = tset.session_log_id
+       WHERE tsl.user_id = $1 AND tset.exercise_id = ANY($2::uuid[])
+     ) ranked
+     WHERE recency = 1
+     ORDER BY exercise_id, set_order`,
+    [userId, exerciseIds]
+  );
+  for (const { exercise_id, ...set } of result.rows as (SetLogEntry & {
+    exercise_id: string;
+  })[]) {
+    setsByExercise[exercise_id].push(set);
+  }
+  return setsByExercise;
 }
 
 export async function getSessionLogForDate(
