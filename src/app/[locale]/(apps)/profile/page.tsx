@@ -6,6 +6,7 @@ import { Role } from "@/lib/types/roles";
 import { User } from "@/lib/types/user";
 
 import styles from "./page.module.css";
+import { PasskeysCard } from "./PasskeysCard";
 import { ProfileClient } from "./ProfileClient";
 
 export default async function ProfilePage({
@@ -45,6 +46,7 @@ export default async function ProfilePage({
         <h2 className={styles.title}>{t("profile")}</h2>
       </div>
       <ProfileClient user={user} />
+      <PasskeysCard username={user.username} />
     </div>
   );
 }

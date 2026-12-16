@@ -60,11 +60,13 @@ export function enableAppLock(): void {
   localStorage.setItem(APP_LOCK_KEY, "1");
   markPromptAnswered();
   unlockApp();
+  notifyListeners();
 }
 
 export function disableAppLock(): void {
   localStorage.removeItem(APP_LOCK_KEY);
   markPromptAnswered();
+  notifyListeners();
 }
 
 let isLocked = false;
@@ -80,10 +82,14 @@ export function subscribeToAppLock(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+function notifyListeners(): void {
+  listeners.forEach((listener) => listener());
+}
+
 function setLocked(locked: boolean): void {
   if (isLocked === locked) return;
   isLocked = locked;
-  listeners.forEach((listener) => listener());
+  notifyListeners();
 }
 
 // Set on the document rather than through React, so that it applies at once:
