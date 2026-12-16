@@ -1,36 +1,48 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { Link, usePathname } from "@/i18n/routing";
+import { BottomBar } from "@/systemUI/components/BottomBar/BottomBar";
 
 import styles from "./SectionSubNav.module.css";
 
 export interface SectionSubNavTab {
   label: string;
   href: string;
+  icon: ReactNode;
 }
 
-export function SectionSubNav({
-  title,
-  tabs,
-}: {
-  title?: string;
-  tabs: SectionSubNavTab[];
-}) {
+/** The sections of an app: tabs at the top, or a bottom bar on phones. */
+export function SectionSubNav({ tabs }: { tabs: SectionSubNavTab[] }) {
   const pathname = usePathname();
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <div className={styles.container}>
-      {title && <h1 className={styles.title}>{title}</h1>}
+    <>
       <nav className={styles.tabs}>
-        {tabs.map((tab) => {
-          const isActive = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
-          return (
-            <Link key={tab.href} href={tab.href} className={styles.tab} data-active={isActive}>
-              {tab.label}
-            </Link>
-          );
-        })}
+        {tabs.map((tab) => (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            className={styles.tab}
+            data-active={isActive(tab.href)}
+          >
+            {tab.label}
+          </Link>
+        ))}
       </nav>
-    </div>
+      <BottomBar
+        items={tabs.map(({ href, label, icon }) => ({
+          kind: "link",
+          key: href,
+          href,
+          label,
+          icon,
+          isActive: isActive(href),
+        }))}
+      />
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { User, UsersRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { redirect } from "@/i18n/routing";
@@ -39,8 +40,8 @@ export default async function AdminLayout({
     <PageLayout>
       <SectionSubNav
         tabs={[
-          { label: t("users"), href: "/admin/users" },
-          { label: t("families"), href: "/admin/families" },
+          { label: t("users"), href: "/admin/users", icon: <User size={24} /> },
+          { label: t("families"), href: "/admin/families", icon: <UsersRound size={24} /> },
         ]}
       />
       {children}

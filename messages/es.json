@@ -224,7 +224,8 @@
     "schedule": "Horario",
     "openMenu": "Abrir menú",
     "closeMenu": "Cerrar menú",
-    "stopImpersonating": "Dejar de suplantar"
+    "stopImpersonating": "Dejar de suplantar",
+    "sections": "Secciones"
   },
   "TripPlanner": {
     "title": "Luggage Trip Planner",

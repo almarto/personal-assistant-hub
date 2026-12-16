@@ -67,7 +67,7 @@ export default function ShoppingClient({
 
   return (
     <div className={styles.screen}>
-      <h2 className={styles.heroLabel}>{t("shopping.title")}</h2>
+      <h1 className={styles.heroLabel}>{t("shopping.title")}</h1>
 
       <div className={styles.rangePicker}>
         <label className={styles.rangeLabel}>

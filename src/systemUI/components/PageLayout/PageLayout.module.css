@@ -39,4 +39,11 @@
   .container {
     padding: var(--spacing-md);
   }
+
+  /* Space for the fixed bar, so it never covers the end of the page. */
+  .container:has([data-bottom-bar]) {
+    padding-bottom: calc(
+      var(--bottom-bar-height) + var(--safe-area-bottom) + var(--spacing-md)
+    );
+  }
 }

@@ -1,3 +1,4 @@
+import { Dumbbell, Ruler, ShoppingCart, Utensils } from "lucide-react";
 import { Archivo, Instrument_Serif } from "next/font/google";
 import { getTranslations } from "next-intl/server";
 
@@ -43,10 +44,10 @@ export default async function WellnessLayout({
 
   const t = await getTranslations("Wellness");
   const wellnessTabs = [
-    { label: t("tabs.eating"), href: "/wellness/eating" },
-    { label: t("tabs.training"), href: "/wellness/training" },
-    { label: t("tabs.measurements"), href: "/wellness/measurements" },
-    { label: t("tabs.shopping"), href: "/wellness/shopping" },
+    { label: t("tabs.eating"), href: "/wellness/eating", icon: <Utensils size={24} /> },
+    { label: t("tabs.training"), href: "/wellness/training", icon: <Dumbbell size={24} /> },
+    { label: t("tabs.measurements"), href: "/wellness/measurements", icon: <Ruler size={24} /> },
+    { label: t("tabs.shopping"), href: "/wellness/shopping", icon: <ShoppingCart size={24} /> },
   ];
 
   return (
@@ -55,7 +56,7 @@ export default async function WellnessLayout({
         className={`${instrumentSerif.variable} ${archivo.variable}`}
         style={{ fontFamily: "var(--font-wellness-sans), system-ui, sans-serif" }}
       >
-        <SectionSubNav title="Wellness" tabs={wellnessTabs} />
+        <SectionSubNav tabs={wellnessTabs} />
         {children}
       </div>
     </PageLayout>

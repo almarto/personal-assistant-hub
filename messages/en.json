@@ -224,7 +224,8 @@
     "schedule": "Schedule",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "stopImpersonating": "Stop impersonation"
+    "stopImpersonating": "Stop impersonation",
+    "sections": "Sections"
   },
   "TripPlanner": {
     "title": "Luggage Trip Planner",
