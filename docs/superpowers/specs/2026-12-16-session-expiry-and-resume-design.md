@@ -36,6 +36,8 @@
 - When there is no session and no error, it confirms with a new `authClient.getSession()` call. This avoids acting on an old value just after login. If confirmed, it replaces the page with `/auth/signin?callbackUrl=<current page>`.
 - A network or server error is not a missing session, so it never signs the user out.
 - **Trip guests** have a `tp_guest_*` cookie and no session. `PageLayout` gets a `requiresSession` prop, `true` by default, and `trips/[id]/layout.tsx` passes `false`. That layout already checks access on the server.
+- **Trip members with an expired session** currently get a 404 on `/trips/[id]`. Anyone without a session or a valid guest cookie now goes to login instead, whether or not the trip exists, so the response still does not reveal it.
+- **The guest cookie** lasts one year instead of until the browser closes. The invite token never expires and is still checked on every visit, so removing the guest from the trip ends access at once.
 - **Logging out by hand** still goes to `/`. `LogoutButton` marks the sign-out as intentional so that the guard does not redirect too.
 - `fetchWithSession`, a small wrapper around `fetch`, sends the user to login on a 401. Inventory and the add-baby form use it.
 - `/baby` redirects to login on the server, like the other pages.
