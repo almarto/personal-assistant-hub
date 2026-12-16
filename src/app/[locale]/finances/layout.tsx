@@ -1,8 +1,7 @@
-import { headers } from "next/headers";
 
 import { redirect } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
 import { userHasAppRole } from "@/lib/services/user-roles";
+import { getSession } from "@/lib/session";
 import { APP_ROLE } from "@/lib/types/roles";
 
 export default async function FinancesLayout({
@@ -12,9 +11,7 @@ export default async function FinancesLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   const { locale } = await params;
 

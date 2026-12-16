@@ -1,12 +1,11 @@
 import { Activity, Boxes, Calendar, Car, Hammer, Landmark, ReceiptEuro, Salad, Users } from "lucide-react";
-import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
 import { redirect } from "@/i18n/routing";
 import { Link } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
 import { getUserAppRoles } from "@/lib/services/user-roles";
 import { getFamilyIdForUser } from "@/lib/services/wellness/families";
+import { getSession } from "@/lib/session";
 import { APP_ROLE, isAdmin as checkIsAdmin } from "@/lib/types/roles";
 import { Button } from "@/systemUI/components/Button/Button";
 import Navigation from "@/systemUI/components/Navigation/Navigation";
@@ -19,9 +18,7 @@ export default async function HubHome({
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   const t = await getTranslations("HomePage");
   const launcherT = await getTranslations("Launcher");

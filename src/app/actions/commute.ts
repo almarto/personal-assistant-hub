@@ -1,9 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 
-import { auth } from "@/lib/auth";
 import { getCommuteStatusForConfig } from "@/lib/services/commute";
 import {
   addCommuteRoute,
@@ -20,9 +18,10 @@ import {
 } from "@/lib/services/commute/config";
 import { fetchRouteLegs } from "@/lib/services/commute/google-routes";
 import type { CommuteStatus, LatLng } from "@/lib/services/commute/types";
+import { getSession } from "@/lib/session";
 
 async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   if (!session) {
     throw new Error("Unauthorized");
   }

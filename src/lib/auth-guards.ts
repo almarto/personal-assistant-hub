@@ -1,16 +1,14 @@
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 
-import { auth } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { userHasAppRole } from "@/lib/services/user-roles";
 import { getFamilyIdForUser } from "@/lib/services/wellness/families";
+import { getSession } from "@/lib/session";
 import type { AppRole } from "@/lib/types/roles";
 import { APP_ROLE, Role } from "@/lib/types/roles";
 
 export async function requireAdmin() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (!session || session.user.role !== Role.ADMIN) {
     throw new Error("Unauthorized: Admin access required");
@@ -24,9 +22,7 @@ export async function requireAdmin() {
  * Admin users pass this check automatically.
  */
 export async function requireAppRole(appRole: AppRole) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (!session) {
     throw new Error("Unauthorized: Authentication required");
@@ -69,9 +65,7 @@ export class NotInFamilyError extends Error {
 }
 
 export async function requireFamilyMembership(): Promise<{ userId: string; familyId: string }> {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (!session) throw new Error("Unauthorized: Authentication required");
 
@@ -111,9 +105,7 @@ export type TripAccessResult =
  *    anonymous visitor can't tell whether the trip exists).
  */
 export async function requireTripAccess(tripId: string): Promise<TripAccessResult> {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (session) {
     if (session.user.role === Role.ADMIN) {
