@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Link, useRouter } from "@/i18n/routing";
+import { fetchWithSession } from "@/lib/fetch-with-session";
 import { Button } from "@/systemUI/components/Button/Button";
 import { Card } from "@/systemUI/components/Card/Card";
 
@@ -28,7 +29,7 @@ export default function AddBabyForm() {
       formData.append("name", name);
       formData.append("birthDate", birthDate);
 
-      const response = await fetch("/api/babies", {
+      const response = await fetchWithSession("/api/babies", {
         method: "POST",
         body: formData,
       });

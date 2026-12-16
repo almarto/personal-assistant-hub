@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import React, { use, useState } from "react";
 
+import { fetchWithSession } from "@/lib/fetch-with-session";
 import { InventoryItem } from "@/lib/types/inventory";
 import { Button } from "@/systemUI/components/Button/Button";
 import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
@@ -40,7 +41,7 @@ export default function LocationView({
   const handleAddLocation = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch("/api/inventory/locations", {
+      const res = await fetchWithSession("/api/inventory/locations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -78,7 +79,7 @@ export default function LocationView({
     )
       return;
     try {
-      const res = await fetch(`/api/inventory/locations/${id}`, {
+      const res = await fetchWithSession(`/api/inventory/locations/${id}`, {
         method: "DELETE",
       });
       if (res.ok) {
@@ -99,7 +100,7 @@ export default function LocationView({
     )
       return;
     try {
-      const res = await fetch(`/api/inventory/locations/${locId}`, {
+      const res = await fetchWithSession(`/api/inventory/locations/${locId}`, {
         method: "DELETE",
       });
       if (res.ok) {
@@ -120,7 +121,7 @@ export default function LocationView({
     )
       return;
     try {
-      const res = await fetch(`/api/inventory/items/${itemId}`, {
+      const res = await fetchWithSession(`/api/inventory/items/${itemId}`, {
         method: "DELETE",
       });
       if (res.ok) {
