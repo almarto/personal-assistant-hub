@@ -1,17 +1,14 @@
 import { put } from "@vercel/blob";
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { auth } from "@/lib/auth";
 import { addItemImage, getItem } from "@/lib/services/inventory";
+import { getSession } from "@/lib/session";
 
 export async function POST(
   req: Request,
   props: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

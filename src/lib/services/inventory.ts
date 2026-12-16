@@ -51,23 +51,25 @@ export async function getLocations(
 }
 
 export async function getLocationPath(
-  locationId: string
+  locationId: string,
+  userId: string
 ): Promise<LocationBreadcrumb[]> {
   // Uses a recursive CTE to traverse up the tree to build breadcrumbs
   const result = await query(
     `WITH RECURSIVE path AS (
        SELECT id, parent_id, name, type, 1 as depth
        FROM inventory_locations
-       WHERE id = $1
+       WHERE id = $1 AND user_id = $2
        
        UNION ALL
        
        SELECT l.id, l.parent_id, l.name, l.type, p.depth + 1
        FROM inventory_locations l
        JOIN path p ON l.id = p.parent_id
+       WHERE l.user_id = $2
      )
      SELECT id, name, type FROM path ORDER BY depth DESC`,
-    [locationId]
+    [locationId, userId]
   );
   return result.rows;
 }
@@ -170,7 +172,7 @@ export async function getItem(id: string, userId: string): Promise<ItemWithImage
   item.images = imagesResult.rows;
 
   if (item.location_id) {
-     item.location_path = await getLocationPath(item.location_id);
+     item.location_path = await getLocationPath(item.location_id, userId);
   }
 
   return item;

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { fetchWithSession } from "@/lib/fetch-with-session";
 import { InventoryItem, InventoryItemImage } from "@/lib/types/inventory";
 import { Button } from "@/systemUI/components/Button/Button";
 import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
@@ -51,7 +52,7 @@ export default function ItemModal({
   useEffect(() => {
     if (existingItem) {
       // Need to fetch full item to get images
-      fetch(`/api/inventory/items/${existingItem.id}`)
+      fetchWithSession(`/api/inventory/items/${existingItem.id}`)
         .then((res) => res.json())
         .then((data) => {
           if (data.images) setImages(data.images);
@@ -87,7 +88,7 @@ export default function ItemModal({
         return onClose();
       }
 
-      const res = await fetch(url, {
+      const res = await fetchWithSession(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -106,7 +107,7 @@ export default function ItemModal({
         for (const file of pendingImages) {
           const formData = new FormData();
           formData.append("file", file);
-          await fetch(`/api/inventory/items/${newItem.id}/images`, {
+          await fetchWithSession(`/api/inventory/items/${newItem.id}/images`, {
             method: "POST",
             body: formData,
           });
@@ -134,7 +135,7 @@ export default function ItemModal({
     formData.append("file", file);
 
     try {
-      const res = await fetch(
+      const res = await fetchWithSession(
         `/api/inventory/items/${existingItem.id}/images`,
         {
           method: "POST",
@@ -163,7 +164,7 @@ export default function ItemModal({
     )
       return;
     try {
-      const res = await fetch(`/api/inventory/items/${existingItem.id}`, {
+      const res = await fetchWithSession(`/api/inventory/items/${existingItem.id}`, {
         method: "DELETE",
       });
       if (res.ok) {
@@ -177,7 +178,7 @@ export default function ItemModal({
 
   const handleDeleteImage = async (imageId: string) => {
     try {
-      const res = await fetch(`/api/inventory/items/images/${imageId}`, {
+      const res = await fetchWithSession(`/api/inventory/items/images/${imageId}`, {
         method: "DELETE",
       });
       if (res.ok) {

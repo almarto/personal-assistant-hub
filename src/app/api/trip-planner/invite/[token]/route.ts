@@ -1,8 +1,14 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { auth } from "@/lib/auth";
 import { resolveParticipantByToken } from "@/lib/services/trips";
+import { getSession } from "@/lib/session";
+import { guestCookieName } from "@/lib/trip-guest-cookie";
+
+/**
+ * One year. The token does not expire and is checked on every visit, so
+ * removing the participant still ends access at once.
+ */
+const GUEST_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
 export async function GET(
   req: Request,
@@ -20,7 +26,7 @@ export async function GET(
   const tripPath = `/trips/${participant.trip_id}`;
 
   if (participant.user_id) {
-    const session = await auth.api.getSession({ headers: await headers() });
+    const session = await getSession();
     if (session?.user.id === participant.user_id) {
       return NextResponse.redirect(new URL(`/es${tripPath}`, req.url));
     }
@@ -30,11 +36,12 @@ export async function GET(
   }
 
   const response = NextResponse.redirect(new URL(`/es${tripPath}`, req.url));
-  response.cookies.set(`tp_guest_${participant.trip_id}`, participant.invite_token, {
+  response.cookies.set(guestCookieName(participant.trip_id), participant.invite_token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
+    maxAge: GUEST_COOKIE_MAX_AGE_SECONDS,
   });
   return response;
 }

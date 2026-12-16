@@ -1,23 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 
-import { auth } from "@/lib/auth";
 import {
   addFoodEntry,
   CreateFoodEntryParams,
   deleteFoodEntry,
   getFoodEntries,
 } from "@/lib/services/foods";
+import { getSession } from "@/lib/session";
 
 export async function addFoodEntryAction(
   babyId: string,
   data: Omit<CreateFoodEntryParams, "babyId" | "userId">
 ) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (!session) {
     return { success: false, error: "Unauthorized" };
@@ -38,9 +35,7 @@ export async function addFoodEntryAction(
 }
 
 export async function getFoodEntriesAction(babyId: string) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (!session) {
     throw new Error("Unauthorized");
@@ -50,9 +45,7 @@ export async function getFoodEntriesAction(babyId: string) {
 }
 
 export async function deleteFoodEntryAction(foodId: string, babyId: string) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (!session) {
     return { success: false, error: "Unauthorized" };

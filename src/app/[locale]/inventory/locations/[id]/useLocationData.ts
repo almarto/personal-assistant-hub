@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { fetchWithSession } from "@/lib/fetch-with-session";
 import { InventoryItem, InventoryLocation, LocationBreadcrumb } from "@/lib/types/inventory";
 
 async function loadInto<T>(url: string, store: (data: T) => void) {
-  const response = await fetch(url);
+  const response = await fetchWithSession(url);
   if (response.ok) store(await response.json());
 }
 

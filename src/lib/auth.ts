@@ -2,6 +2,7 @@ import { APIError, betterAuth, type BetterAuthPlugin } from "better-auth";
 import { admin,username } from "better-auth/plugins";
 
 import { pool } from "@/lib/db";
+import { SESSION_OPTIONS } from "@/lib/session-options";
 import { isStrongPassword } from "@/lib/utils/password";
 
 const passwordValidator = {
@@ -35,6 +36,7 @@ const passwordValidator = {
 export const auth = betterAuth({
   database: pool,
   secret: process.env.BETTER_AUTH_SECRET,
+  session: SESSION_OPTIONS,
   emailAndPassword: {
     enabled: true,
   },

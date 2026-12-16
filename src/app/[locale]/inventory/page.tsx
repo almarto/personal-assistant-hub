@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import { fetchWithSession } from "@/lib/fetch-with-session";
 import { InventoryLocation } from "@/lib/types/inventory";
 import { Button } from "@/systemUI/components/Button/Button";
 import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
@@ -40,7 +41,7 @@ export default function InventoryDashboard() {
 
   const fetchLocations = async () => {
     try {
-      const res = await fetch("/api/inventory/locations?parentId=null");
+      const res = await fetchWithSession("/api/inventory/locations?parentId=null");
       if (res.ok) {
         const data = await res.json();
         setLocations(data);
@@ -71,7 +72,7 @@ export default function InventoryDashboard() {
   const handleAddLocation = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch("/api/inventory/locations", {
+      const res = await fetchWithSession("/api/inventory/locations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -100,7 +101,7 @@ export default function InventoryDashboard() {
     )
       return;
     try {
-      const res = await fetch(`/api/inventory/locations/${locId}`, {
+      const res = await fetchWithSession(`/api/inventory/locations/${locId}`, {
         method: "DELETE",
       });
       if (res.ok) {
