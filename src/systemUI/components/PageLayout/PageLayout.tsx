@@ -6,6 +6,7 @@ import { AppLock } from "./AppLock";
 import { HomeLink } from "./HomeLink";
 import { LastPage } from "./LastPage";
 import styles from "./PageLayout.module.css";
+import { PasskeyPrompt } from "./PasskeyPrompt";
 import { SessionGuard } from "./SessionGuard";
 
 export type PageTheme =
@@ -43,6 +44,7 @@ export const PageLayout = ({
       {hasAccount && <AppLock />}
       {requiresSession && <SessionGuard />}
       <LastPage />
+      {hasAccount && <PasskeyPrompt />}
       <header className={styles.header}>
         {showLogo ? (
           <HomeLink />

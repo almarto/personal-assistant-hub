@@ -796,5 +796,13 @@
     "title": "App locked",
     "unlock": "Unlock",
     "usePassword": "Use password"
+  },
+  "PasskeyPrompt": {
+    "title": "Use Face ID or fingerprint?",
+    "description": "Sign in without your password.",
+    "lock": "Lock the app when I leave",
+    "turnOn": "Turn on",
+    "notNow": "Not now",
+    "addHere": "Add a passkey on this phone"
   }
 }

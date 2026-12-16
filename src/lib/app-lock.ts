@@ -54,19 +54,18 @@ export function isPromptAnswered(): boolean {
 
 export function markPromptAnswered(): void {
   localStorage.setItem(PROMPT_ANSWERED_KEY, "1");
+  notifyListeners();
 }
 
 export function enableAppLock(): void {
   localStorage.setItem(APP_LOCK_KEY, "1");
-  markPromptAnswered();
   unlockApp();
-  notifyListeners();
+  markPromptAnswered();
 }
 
 export function disableAppLock(): void {
   localStorage.removeItem(APP_LOCK_KEY);
   markPromptAnswered();
-  notifyListeners();
 }
 
 let isLocked = false;

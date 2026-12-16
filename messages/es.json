@@ -795,5 +795,13 @@
     "title": "App bloqueada",
     "unlock": "Desbloquear",
     "usePassword": "Usar contraseña"
+  },
+  "PasskeyPrompt": {
+    "title": "¿Usar Face ID o huella?",
+    "description": "Inicia sesión sin contraseña.",
+    "lock": "Bloquear la app al salir",
+    "turnOn": "Activar",
+    "notNow": "Ahora no",
+    "addHere": "Añadir una llave de acceso en este móvil"
   }
 }

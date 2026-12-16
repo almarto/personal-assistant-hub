@@ -9,6 +9,7 @@ vi.mock("@/systemUI/components/Navigation/Navigation", () => ({
 vi.mock("./SessionGuard", () => ({ SessionGuard: () => null }));
 vi.mock("./LastPage", () => ({ LastPage: () => null }));
 vi.mock("./AppLock", () => ({ AppLock: () => "[lock]" }));
+vi.mock("./PasskeyPrompt", () => ({ PasskeyPrompt: () => "[prompt]" }));
 
 import { PageLayout } from "./PageLayout";
 
@@ -44,5 +45,14 @@ describe("PageLayout", () => {
       PageLayout({ children: null, requiresSession: false, hasAccount: true })
     );
     expect(html).toContain("[lock]");
+  });
+
+  it("offers passkeys to signed-in users, not to trip guests", () => {
+    const signedIn = renderToStaticMarkup(PageLayout({ children: null }));
+    const guest = renderToStaticMarkup(
+      PageLayout({ children: null, requiresSession: false })
+    );
+    expect(signedIn).toContain("[prompt]");
+    expect(guest).not.toContain("[prompt]");
   });
 });
