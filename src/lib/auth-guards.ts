@@ -76,11 +76,9 @@ export async function requireFamilyMembership(): Promise<{ userId: string; famil
 }
 
 export class TripAccessDeniedError extends Error {
-  reason: "signin_required" | "not_found";
-  constructor(reason: "signin_required" | "not_found") {
-    super(reason === "signin_required" ? "Sign-in required" : "Trip not found");
+  constructor() {
+    super("Sign-in required");
     this.name = "TripAccessDeniedError";
-    this.reason = reason;
   }
 }
 
@@ -100,9 +98,8 @@ export type TripAccessResult =
  *    separate "claim" step.
  * 4. No/non-matching session, but a tp_guest_<tripId> cookie matches an
  *    invite_token for this trip -> guest access.
- * 5. Otherwise -> throws TripAccessDeniedError ("signin_required" if there's a
- *    session that just doesn't match anything, "not_found" otherwise - so an
- *    anonymous visitor can't tell whether the trip exists).
+ * 5. Otherwise -> throws TripAccessDeniedError, whether or not the trip exists,
+ *    so a visitor can't tell. It covers a participant whose session expired.
  */
 export async function requireTripAccess(tripId: string): Promise<TripAccessResult> {
   const session = await getSession();
@@ -157,6 +154,5 @@ export async function requireTripAccess(tripId: string): Promise<TripAccessResul
     }
   }
 
-  if (session) throw new TripAccessDeniedError("signin_required");
-  throw new TripAccessDeniedError("not_found");
+  throw new TripAccessDeniedError();
 }

@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { BabyAgeBadge } from "@/components/BabyAgeBadge";
 import { DateDisplay } from "@/components/DateDisplay";
-import { Link } from "@/i18n/routing";
+import { Link, redirect } from "@/i18n/routing";
 import { getBabies } from "@/lib/services/babies";
 import { getSession } from "@/lib/session";
 import { Button } from "@/systemUI/components/Button/Button";
@@ -12,13 +12,21 @@ import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 
 import styles from "./page.module.css";
 
-export default async function BabyTrackerPage() {
+export default async function BabyTrackerPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
   const session = await getSession();
 
   const t = await getTranslations("HomePage");
 
   if (!session) {
-    return null;
+    return redirect({
+      href: { pathname: "/auth/signin", query: { callbackUrl: "/baby" } },
+      locale,
+    });
   }
 
   const babies = await getBabies(session.user.id);

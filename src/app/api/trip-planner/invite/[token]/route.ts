@@ -3,6 +3,12 @@ import { NextResponse } from "next/server";
 import { resolveParticipantByToken } from "@/lib/services/trips";
 import { getSession } from "@/lib/session";
 
+/**
+ * One year. The token does not expire and is checked on every visit, so
+ * removing the participant still ends access at once.
+ */
+const GUEST_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
+
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ token: string }> }
@@ -34,6 +40,7 @@ export async function GET(
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
+    maxAge: GUEST_COOKIE_MAX_AGE_SECONDS,
   });
   return response;
 }
