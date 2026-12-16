@@ -1,5 +1,8 @@
+import { notFound } from "next/navigation";
+
 import { redirect } from "@/i18n/routing";
 import { requireTripAccess, TripAccessDeniedError } from "@/lib/auth-guards";
+import { getSession } from "@/lib/session";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 
 export default async function TripLayout({
@@ -15,6 +18,8 @@ export default async function TripLayout({
     await requireTripAccess(id);
   } catch (error) {
     if (error instanceof TripAccessDeniedError) {
+      // Signing in again would only lead back here.
+      if (await getSession()) notFound();
       return redirect({
         href: { pathname: "/auth/signin", query: { callbackUrl: `/trips/${id}` } },
         locale,

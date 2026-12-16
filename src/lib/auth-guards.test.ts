@@ -89,4 +89,15 @@ describe("requireTripAccess", () => {
       participantId: "participant-1",
     });
   });
+
+  it("stops accepting the invitation once it belongs to an account", async () => {
+    withGuestCookie("token-1");
+    // The participant is linked, so only a query that ignores that finds it.
+    vi.mocked(query).mockImplementation(async (text) => {
+      const skipsLinked = String(text).includes("user_id IS NULL");
+      return { rows: skipsLinked ? [] : [{ id: "participant-1" }] } as never;
+    });
+
+    await expect(requireTripAccess("trip-1")).rejects.toThrow("Sign-in required");
+  });
 });

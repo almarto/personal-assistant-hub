@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { resolveParticipantByToken } from "@/lib/services/trips";
 import { getSession } from "@/lib/session";
+import { guestCookieName } from "@/lib/trip-guest-cookie";
 
 /**
  * One year. The token does not expire and is checked on every visit, so
@@ -35,7 +36,7 @@ export async function GET(
   }
 
   const response = NextResponse.redirect(new URL(`/es${tripPath}`, req.url));
-  response.cookies.set(`tp_guest_${participant.trip_id}`, participant.invite_token, {
+  response.cookies.set(guestCookieName(participant.trip_id), participant.invite_token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

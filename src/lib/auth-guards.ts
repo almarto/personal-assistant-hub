@@ -4,6 +4,7 @@ import { query } from "@/lib/db";
 import { userHasAppRole } from "@/lib/services/user-roles";
 import { getFamilyIdForUser } from "@/lib/services/wellness/families";
 import { getSession } from "@/lib/session";
+import { guestCookieName } from "@/lib/trip-guest-cookie";
 import type { AppRole } from "@/lib/types/roles";
 import { APP_ROLE, Role } from "@/lib/types/roles";
 
@@ -97,7 +98,8 @@ export type TripAccessResult =
  *    picks up real participant access the next time they open the trip - no
  *    separate "claim" step.
  * 4. No/non-matching session, but a tp_guest_<tripId> cookie matches an
- *    invite_token for this trip -> guest access.
+ *    invite_token for this trip that is not linked to an account -> guest access.
+ *    Once linked, only that account opens the trip, so logging out ends access.
  * 5. Otherwise -> throws TripAccessDeniedError, whether or not the trip exists,
  *    so a visitor can't tell. It covers a participant whose session expired.
  */
@@ -143,10 +145,10 @@ export async function requireTripAccess(tripId: string): Promise<TripAccessResul
   }
 
   const cookieStore = await cookies();
-  const guestToken = cookieStore.get(`tp_guest_${tripId}`)?.value;
+  const guestToken = cookieStore.get(guestCookieName(tripId))?.value;
   if (guestToken) {
     const byToken = await query(
-      `SELECT id FROM trip_participants WHERE trip_id = $1 AND invite_token = $2`,
+      `SELECT id FROM trip_participants WHERE trip_id = $1 AND invite_token = $2 AND user_id IS NULL`,
       [tripId, guestToken]
     );
     if (byToken.rows.length > 0) {
