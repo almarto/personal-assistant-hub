@@ -1,7 +1,13 @@
 .dialog {
-  width: min(520px, calc(100vw - 2 * var(--spacing-md)));
-  max-height: calc(100dvh - 2 * var(--spacing-md));
-  /* The global reset zeroes margins; auto is what centers a modal dialog. */
+  --edge-top: max(var(--spacing-md), var(--safe-area-top));
+  --edge-right: max(var(--spacing-md), var(--safe-area-right));
+  --edge-bottom: max(var(--spacing-md), var(--safe-area-bottom));
+  --edge-left: max(var(--spacing-md), var(--safe-area-left));
+
+  inset: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
+  width: min(520px, calc(100vw - var(--edge-left) - var(--edge-right)));
+  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom));
+  /* The global reset zeroes margins; auto centers the dialog inside the inset. */
   margin: auto;
   padding: 0;
   border: none;
