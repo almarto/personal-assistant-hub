@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { bankInitials, bankTint, defaultCountry, formatMoney } from "./format";
+import {
+  bankInitials,
+  bankTint,
+  capitalize,
+  defaultCountry,
+  formatAmountRange,
+  formatMoney,
+  formatMonth,
+} from "./format";
 
 describe("formatMoney", () => {
   it("formats a decimal string in the locale's currency format", () => {
@@ -44,5 +52,45 @@ describe("defaultCountry", () => {
   it("is null when it has none", () => {
     expect(defaultCountry(["DE", "FR"])).toBeNull();
     expect(defaultCountry([])).toBeNull();
+  });
+});
+
+describe("formatMonth", () => {
+  it("names the month and year in the locale", () => {
+    expect(formatMonth("2026-11", "es")).toBe("noviembre de 2026");
+    expect(capitalize(formatMonth("2026-11", "es"), "es")).toBe(
+      "Noviembre de 2026"
+    );
+  });
+});
+
+describe("formatAmountRange", () => {
+  it("shows both ends with the currency", () => {
+    const range = formatAmountRange(50, 100, "EUR", "es");
+    expect(range?.kind).toBe("between");
+    expect(range?.label).toMatch(/50.*100.*€/);
+  });
+
+  it("shows equal ends as one amount", () => {
+    const range = formatAmountRange(50, 50, "EUR", "en");
+    expect(range).toEqual({ kind: "between", label: "€50" });
+  });
+
+  it("keeps two decimals when there are any", () => {
+    expect(formatAmountRange(20.5, null, "EUR", "en")).toEqual({
+      kind: "from",
+      label: "€20.50",
+    });
+  });
+
+  it("shows plain numbers without a currency", () => {
+    expect(formatAmountRange(null, 20, null, "en")).toEqual({
+      kind: "to",
+      label: "20",
+    });
+  });
+
+  it("is null without limits", () => {
+    expect(formatAmountRange(null, null, "EUR", "es")).toBeNull();
   });
 });

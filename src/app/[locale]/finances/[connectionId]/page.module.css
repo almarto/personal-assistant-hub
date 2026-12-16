@@ -461,6 +461,12 @@
   white-space: nowrap;
 }
 
+.match {
+  background: var(--color-highlight);
+  color: inherit;
+  border-radius: 3px;
+}
+
 .pendingTag {
   flex: none;
   font-size: 11px;

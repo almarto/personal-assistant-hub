@@ -1,7 +1,8 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/routing";
 
+import { capitalize, formatMonth } from "../../format";
 import styles from "../page.module.css";
 
 interface MonthSwitcherProps {
@@ -9,15 +10,6 @@ interface MonthSwitcherProps {
   months: string[];
   selectedMonth: string | null;
   hrefFor: (month: string) => string;
-}
-
-function monthLabel(month: string, locale: string): string {
-  const label = new Intl.DateTimeFormat(locale, {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${month}-01T00:00:00Z`));
-  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
 }
 
 function Arrow({ direction }: { direction: "previous" | "next" }) {
@@ -39,14 +31,14 @@ function Arrow({ direction }: { direction: "previous" | "next" }) {
 }
 
 /** Moves only between months that have stored movements. */
-export async function MonthSwitcher({
+export function MonthSwitcher({
   months,
   selectedMonth,
   hrefFor,
 }: MonthSwitcherProps) {
+  const t = useTranslations("Finances.detail");
+  const locale = useLocale();
   if (!selectedMonth) return null;
-  const t = await getTranslations("Finances.detail");
-  const locale = await getLocale();
   const index = months.indexOf(selectedMonth);
   const older = index >= 0 ? months[index + 1] : undefined;
   const newer = index > 0 ? months[index - 1] : undefined;
@@ -71,7 +63,7 @@ export async function MonthSwitcher({
         </span>
       )}
       <span className={styles.monthLabel}>
-        {monthLabel(selectedMonth, locale)}
+        {capitalize(formatMonth(selectedMonth, locale), locale)}
       </span>
       {newer ? (
         <Link
