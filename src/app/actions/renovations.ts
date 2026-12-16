@@ -15,11 +15,6 @@ async function requireUser() {
 }
 
 // Loans
-export async function fetchLoansAction() {
-  const userId = await requireUser();
-  return db.getRenovationLoans(userId);
-}
-
 export async function createLoanAction(data: {
   name: string;
   lender: string;
@@ -52,11 +47,6 @@ export async function deleteLoanAction(id: string) {
 }
 
 // Loan repayments
-export async function fetchLoanRepaymentsAction() {
-  const userId = await requireUser();
-  return db.getRenovationLoanRepayments(userId);
-}
-
 export async function createLoanRepaymentAction(data: {
   loan_id: string;
   amount: number;
@@ -75,11 +65,6 @@ export async function deleteLoanRepaymentAction(id: string) {
 }
 
 // Accounts
-export async function fetchAccountsAction() {
-  const userId = await requireUser();
-  return db.getRenovationAccounts(userId);
-}
-
 export async function depositAction(data: {
   account_type: string;
   amount: number;
@@ -138,11 +123,6 @@ export async function adjustAction(data: {
 }
 
 // Groups
-export async function fetchGroupsAction() {
-  const userId = await requireUser();
-  return db.getRenovationGroups(userId);
-}
-
 export async function createGroupAction(data: {
   name: string;
   start_date?: string | null;
@@ -175,11 +155,6 @@ export async function deleteGroupAction(id: string) {
 }
 
 // Tasks
-export async function fetchTasksAction() {
-  const userId = await requireUser();
-  return db.getRenovationTasks(userId);
-}
-
 export async function createTaskAction(data: {
   name: string;
   category: string;
@@ -220,11 +195,6 @@ export async function deleteTaskAction(id: string) {
 }
 
 // Payments
-export async function fetchPaymentsAction() {
-  const userId = await requireUser();
-  return db.getRenovationPayments(userId);
-}
-
 export async function createPaymentAction(data: {
   payee: string;
   amount: number;

@@ -1,7 +1,7 @@
 "use client";
 
 import { Edit2, Plus, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { createPaymentAction, deletePaymentAction, updatePaymentAction } from "@/app/actions/renovations";
@@ -14,11 +14,11 @@ import styles from "../page.module.css";
 interface PaymentsTabProps {
   payments: RenovationPayment[];
   tasks: RenovationTask[];
-  onRefresh: () => Promise<void>;
 }
 
-export function PaymentsTab({ payments, tasks, onRefresh }: PaymentsTabProps) {
+export function PaymentsTab({ payments, tasks }: PaymentsTabProps) {
   const t = useTranslations("Renovations");
+  const locale = useLocale();
   const confirmDanger = useDangerConfirm();
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [editingPayment, setEditingPayment] = useState<RenovationPayment | null>(null);
@@ -53,13 +53,11 @@ export function PaymentsTab({ payments, tasks, onRefresh }: PaymentsTabProps) {
     setShowPaymentModal(false);
     setEditingPayment(null);
     setError(null);
-    await onRefresh();
   };
 
   const handleDeletePayment = async (id: string) => {
     if (await confirmDanger({ title: t("confirmDelete") })) {
       await deletePaymentAction(id);
-      await onRefresh();
     }
   };
 
@@ -70,7 +68,7 @@ export function PaymentsTab({ payments, tasks, onRefresh }: PaymentsTabProps) {
         <div className={styles.cardHeader}>
           <div>
             <h3 className={styles.cardTitle}>{p.payee}</h3>
-            <span className={styles.cardSubtitle}>{new Date(p.payment_date).toLocaleDateString()}</span>
+            <span className={styles.cardSubtitle}>{new Date(p.payment_date).toLocaleDateString(locale)}</span>
             {linkedTask && (
               <span
                 style={{

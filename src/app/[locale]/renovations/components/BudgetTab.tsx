@@ -11,7 +11,6 @@ import styles from "../page.module.css";
 
 interface BudgetTabProps {
   accounts: RenovationAccount[];
-  onRefresh: () => Promise<void>;
 }
 
 type ModalType = "deposit" | "withdraw" | "adjust" | null;
@@ -22,7 +21,7 @@ const ACCOUNT_LABEL_KEY: Record<RenovationAccountType, string> = {
   cash: "accounts.cash",
 };
 
-export function BudgetTab({ accounts, onRefresh }: BudgetTabProps) {
+export function BudgetTab({ accounts }: BudgetTabProps) {
   const t = useTranslations("Renovations");
   const [modal, setModal] = useState<ModalType>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +46,6 @@ export function BudgetTab({ accounts, onRefresh }: BudgetTabProps) {
       return;
     }
     closeModal();
-    await onRefresh();
   };
 
   const handleWithdraw = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -62,7 +60,6 @@ export function BudgetTab({ accounts, onRefresh }: BudgetTabProps) {
       return;
     }
     closeModal();
-    await onRefresh();
   };
 
   const handleAdjust = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -77,7 +74,6 @@ export function BudgetTab({ accounts, onRefresh }: BudgetTabProps) {
       return;
     }
     closeModal();
-    await onRefresh();
   };
 
   return (

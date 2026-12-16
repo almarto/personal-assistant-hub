@@ -1,7 +1,7 @@
 "use client";
 
 import { Edit2, Plus, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { createTaskAction, deleteTaskAction, updateTaskAction } from "@/app/actions/renovations";
@@ -15,11 +15,11 @@ import styles from "../page.module.css";
 interface TasksTabProps {
   tasks: RenovationTask[];
   groups: RenovationGroup[];
-  onRefresh: () => Promise<void>;
 }
 
-export function TasksTab({ tasks, groups, onRefresh }: TasksTabProps) {
+export function TasksTab({ tasks, groups }: TasksTabProps) {
   const t = useTranslations("Renovations");
+  const locale = useLocale();
   const confirmDanger = useDangerConfirm();
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [editingTask, setEditingTask] = useState<RenovationTask | null>(null);
@@ -56,13 +56,11 @@ export function TasksTab({ tasks, groups, onRefresh }: TasksTabProps) {
     }
     setShowTaskModal(false);
     setEditingTask(null);
-    await onRefresh();
   };
 
   const handleDeleteTask = async (id: string) => {
     if (await confirmDanger({ title: t("confirmDelete") })) {
       await deleteTaskAction(id);
-      await onRefresh();
     }
   };
 
@@ -158,8 +156,8 @@ export function TasksTab({ tasks, groups, onRefresh }: TasksTabProps) {
                         </div>
                         {(tk.start_date || tk.end_date) && (
                           <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "0.5rem" }}>
-                            {tk.start_date ? new Date(tk.start_date).toLocaleDateString() : "..."}
-                            {tk.end_date && ` - ${new Date(tk.end_date).toLocaleDateString()}`}
+                            {tk.start_date ? new Date(tk.start_date).toLocaleDateString(locale) : "..."}
+                            {tk.end_date && ` - ${new Date(tk.end_date).toLocaleDateString(locale)}`}
                           </div>
                         )}
                       </div>
