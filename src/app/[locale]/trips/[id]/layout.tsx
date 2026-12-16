@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { redirect } from "@/i18n/routing";
+import type { TripAccessResult } from "@/lib/auth-guards";
 import { requireTripAccess, TripAccessDeniedError } from "@/lib/auth-guards";
 import { getSession } from "@/lib/session";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
@@ -14,8 +15,9 @@ export default async function TripLayout({
 }) {
   const { locale, id } = await params;
 
+  let access: TripAccessResult;
   try {
-    await requireTripAccess(id);
+    access = await requireTripAccess(id);
   } catch (error) {
     if (error instanceof TripAccessDeniedError) {
       // Signing in again would only lead back here.
@@ -29,7 +31,11 @@ export default async function TripLayout({
   }
 
   return (
-    <PageLayout theme="hub" requiresSession={false}>
+    <PageLayout
+      theme="hub"
+      requiresSession={false}
+      hasAccount={access.type !== "guest"}
+    >
       {children}
     </PageLayout>
   );

@@ -776,5 +776,10 @@
     "alreadyAdded": "This device already has a passkey for your account.",
     "wrongPassword": "Wrong password.",
     "failed": "It didn't work. Check your connection and try again."
+  },
+  "AppLock": {
+    "title": "App locked",
+    "unlock": "Unlock",
+    "usePassword": "Use password"
   }
 }

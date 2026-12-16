@@ -59,7 +59,8 @@ export default async function LocaleLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale}>
+    // The app lock sets an attribute here before React runs.
+    <html lang={locale} suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <NextIntlClientProvider messages={messages}>
           <DangerConfirmProvider>{children}</DangerConfirmProvider>

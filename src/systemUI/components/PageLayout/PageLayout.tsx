@@ -2,6 +2,7 @@ import React from "react";
 
 import Navigation from "@/systemUI/components/Navigation/Navigation";
 
+import { AppLock } from "./AppLock";
 import { HomeLink } from "./HomeLink";
 import { LastPage } from "./LastPage";
 import styles from "./PageLayout.module.css";
@@ -24,6 +25,8 @@ interface PageLayoutProps {
   showLogo?: boolean;
   /** False for pages that people without an account can open. */
   requiresSession?: boolean;
+  /** Whether the visitor is signed in. Only matters if a session is optional. */
+  hasAccount?: boolean;
   theme?: PageTheme;
 }
 
@@ -32,10 +35,12 @@ export const PageLayout = ({
   headerContent,
   showLogo = true,
   requiresSession = true,
+  hasAccount = requiresSession,
   theme = "hub",
 }: PageLayoutProps) => {
   return (
     <div className={styles.container} data-theme={theme}>
+      {hasAccount && <AppLock />}
       {requiresSession && <SessionGuard />}
       <LastPage />
       <header className={styles.header}>

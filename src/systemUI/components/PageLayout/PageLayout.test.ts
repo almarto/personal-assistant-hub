@@ -8,6 +8,7 @@ vi.mock("@/systemUI/components/Navigation/Navigation", () => ({
 }));
 vi.mock("./SessionGuard", () => ({ SessionGuard: () => null }));
 vi.mock("./LastPage", () => ({ LastPage: () => null }));
+vi.mock("./AppLock", () => ({ AppLock: () => "[lock]" }));
 
 import { PageLayout } from "./PageLayout";
 
@@ -24,5 +25,24 @@ describe("PageLayout", () => {
     );
     expect(html).toContain("Hola");
     expect(html).not.toContain('href="/"');
+  });
+
+  it("can lock pages that need a session", () => {
+    const html = renderToStaticMarkup(PageLayout({ children: null }));
+    expect(html).toContain("[lock]");
+  });
+
+  it("never locks a trip guest", () => {
+    const html = renderToStaticMarkup(
+      PageLayout({ children: null, requiresSession: false })
+    );
+    expect(html).not.toContain("[lock]");
+  });
+
+  it("can lock a trip opened with an account", () => {
+    const html = renderToStaticMarkup(
+      PageLayout({ children: null, requiresSession: false, hasAccount: true })
+    );
+    expect(html).toContain("[lock]");
   });
 });

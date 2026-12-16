@@ -775,5 +775,10 @@
     "alreadyAdded": "Este dispositivo ya tiene una llave de acceso para tu cuenta.",
     "wrongPassword": "Contraseña incorrecta.",
     "failed": "No ha funcionado. Comprueba tu conexión e inténtalo de nuevo."
+  },
+  "AppLock": {
+    "title": "App bloqueada",
+    "unlock": "Desbloquear",
+    "usePassword": "Usar contraseña"
   }
 }
