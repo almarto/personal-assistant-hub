@@ -78,6 +78,22 @@ export interface UpdateBabyParams {
   photoUrl?: string | null;
 }
 
+/** Throws unless the user owns the baby or is one of its parents. */
+export async function assertCanManageBaby(babyId: string, userId: string) {
+  const result = await pool.query(
+    `SELECT 1 FROM babies WHERE id = $1 AND user_id = $2
+     UNION
+     SELECT 1 FROM baby_shares WHERE baby_id = $1 AND user_id = $2 AND role = 'parent'`,
+    [babyId, userId]
+  );
+
+  if (result.rowCount === 0) {
+    throw new Error(
+      "Forbidden: User does not have permission to update this baby"
+    );
+  }
+}
+
 export async function updateBaby({
   id,
   userId,
@@ -85,19 +101,7 @@ export async function updateBaby({
   birthDate,
   photoUrl,
 }: UpdateBabyParams) {
-  // Check permissions (Owner or Parent)
-  const permCheck = await pool.query(
-    `SELECT 1 FROM babies WHERE id = $1 AND user_id = $2
-     UNION
-     SELECT 1 FROM baby_shares WHERE baby_id = $1 AND user_id = $2 AND role = 'parent'`,
-    [id, userId]
-  );
-
-  if (permCheck.rowCount === 0) {
-    throw new Error(
-      "Forbidden: User does not have permission to update this baby"
-    );
-  }
+  await assertCanManageBaby(id, userId);
 
   // Dynamic update
   const updates: string[] = [];
