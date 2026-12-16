@@ -210,6 +210,9 @@ export async function resetPasswordWithToken(
         });
       }
 
+      // Whoever was signed in with the old password has to sign in again.
+      await internalAdapter.deleteUserSessions(user.id);
+
       // Invalidate the token
       await query('DELETE FROM "verification" WHERE identifier = $1', [
         identifier,
