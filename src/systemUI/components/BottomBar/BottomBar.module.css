@@ -27,13 +27,15 @@
   gap: var(--spacing-xs);
   min-width: 0;
   height: var(--bottom-bar-height);
-  padding: 0 1px;
+  padding: 0;
   border: none;
   background: none;
   font: inherit;
   font-size: 10px;
   font-weight: var(--font-weight-medium);
   line-height: 14px;
+  /* Six sections have to fit on a 375px wide phone. */
+  letter-spacing: -0.03em;
   color: var(--color-text-secondary);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
