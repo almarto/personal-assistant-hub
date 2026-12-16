@@ -772,7 +772,7 @@
   "Passkeys": {
     "signIn": "Face ID or fingerprint",
     "or": "or",
-    "unknownPasskey": "This passkey was removed from your account. Use your password.",
+    "unknownPasskey": "This passkey isn't in your account. Use your password.",
     "alreadyAdded": "This device already has a passkey for your account.",
     "wrongPassword": "Wrong password.",
     "failed": "It didn't work. Check your connection and try again.",

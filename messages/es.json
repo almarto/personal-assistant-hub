@@ -771,7 +771,7 @@
   "Passkeys": {
     "signIn": "Face ID o huella",
     "or": "o",
-    "unknownPasskey": "Esta llave de acceso ya no está en tu cuenta. Usa tu contraseña.",
+    "unknownPasskey": "Esta llave de acceso no está en tu cuenta. Usa tu contraseña.",
     "alreadyAdded": "Este dispositivo ya tiene una llave de acceso para tu cuenta.",
     "wrongPassword": "Contraseña incorrecta.",
     "failed": "No ha funcionado. Comprueba tu conexión e inténtalo de nuevo.",

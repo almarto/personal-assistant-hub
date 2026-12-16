@@ -100,6 +100,7 @@ Login page                    Lock screen                 Profile
 - It is a modal `<dialog>`, which covers other open dialogs and makes the page behind it unreachable. Escape does not close it.
 - **No flash on a fresh start:** the server sends the page before React runs, so a small inline script hides the content first if the app has to lock.
 - **The cover goes up whenever the app is hidden** and comes off on return if less than 5 minutes passed. This also helps hide the content in the iOS app switcher, but iOS decides when it takes that picture.
+- While signed in, the server only accepts that user's passkeys. Otherwise, on a shared phone, anyone's passkey would reveal the open page.
 - Unlocking uses the normal passkey or password sign-in, verified by the server. It therefore needs a connection, like the rest of the app.
 
 ## Limits to know about
