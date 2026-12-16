@@ -3,7 +3,12 @@
 import { useEffect } from "react";
 
 import { authClient } from "@/lib/auth-client";
-import { goToSignIn, isLoggingOut, isSessionGone } from "@/lib/session-end";
+import {
+  goToSignIn,
+  hasNoSession,
+  isLoggingOut,
+  isSessionGone,
+} from "@/lib/session-end";
 
 /**
  * Sends the user to sign in when their session has expired. `useSession`
@@ -11,7 +16,8 @@ import { goToSignIn, isLoggingOut, isSessionGone } from "@/lib/session-end";
  */
 export function SessionGuard() {
   const { data, error, isPending, isRefetching } = authClient.useSession();
-  const looksSignedOut = !data && !error && !isPending && !isRefetching;
+  const looksSignedOut = 
+    !isPending && !isRefetching && hasNoSession({ data, error });
 
   useEffect(() => {
     if (!looksSignedOut || isLoggingOut()) return;
@@ -19,7 +25,7 @@ export function SessionGuard() {
 
     // Right after signing in, `useSession` can still hold the old empty value.
     isSessionGone(() => authClient.getSession()).then((isGone) => {
-      if (isGone && isCurrent && !isLoggingOut()) goToSignIn();
+      if (isGone && isCurrent) goToSignIn();
     });
 
     return () => {

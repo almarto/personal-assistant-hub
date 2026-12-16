@@ -5,11 +5,24 @@ vi.mock("./last-page", () => ({ clearLastPage: vi.fn() }));
 import { clearLastPage } from "./last-page";
 import {
   goToSignIn,
+  hasNoSession,
   isLoggingOut,
   isSessionGone,
   logOut,
   signInPath,
 } from "./session-end";
+
+describe("hasNoSession", () => {
+  it.each([
+    ["an empty answer", { data: null, error: null }, true],
+    ["a 401", { data: null, error: { status: 401 } }, true],
+    ["a session", { data: { user: {} }, error: null }, false],
+    ["a server error", { data: null, error: { status: 500 } }, false],
+    ["a lost connection", { data: null, error: {} }, false],
+  ])("handles %s", (_, result, expected) => {
+    expect(hasNoSession(result)).toBe(expected);
+  });
+});
 
 describe("isSessionGone", () => {
   it.each([
@@ -76,11 +89,18 @@ describe("goToSignIn", () => {
 
 describe("logOut", () => {
   const assign = vi.fn();
+  const replace = vi.fn();
+  const reload = vi.fn();
+  const addEventListener = vi.fn();
 
   beforeEach(() => {
     assign.mockReset();
+    addEventListener.mockReset();
     vi.mocked(clearLastPage).mockReset();
-    vi.stubGlobal("window", { location: { assign } });
+    vi.stubGlobal("window", {
+      addEventListener,
+      location: { pathname: "/es/inventory", search: "", assign, replace, reload },
+    });
   });
 
   afterEach(() => {
@@ -104,7 +124,7 @@ describe("logOut", () => {
     expect(isLoggingOut()).toBe(false);
   });
 
-  // Last: a successful logout leaves the flag on until the page reloads.
+  // From here on: a successful logout leaves the flag on until the page reloads.
   it("is marked as intentional, forgets the last page and loads home", async () => {
     let duringSignOut = false;
 
@@ -117,5 +137,23 @@ describe("logOut", () => {
     expect(isLoggingOut()).toBe(true);
     expect(clearLastPage).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith("/");
+  });
+
+  it("is not replaced by the sign-in page when a request gets a 401", async () => {
+    await logOut(async () => ({ error: null }));
+    goToSignIn();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("reloads a page that the browser brings back from memory", async () => {
+    await logOut(async () => ({ error: null }));
+    const [type, onPageShow] = addEventListener.mock.calls[0];
+    expect(type).toBe("pageshow");
+
+    onPageShow({ persisted: false });
+    expect(reload).not.toHaveBeenCalled();
+
+    onPageShow({ persisted: true });
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });
