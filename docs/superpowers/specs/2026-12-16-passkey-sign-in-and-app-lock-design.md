@@ -52,7 +52,7 @@ Login page                    Lock screen                 Profile
 └─────────────────────────────────┘
 ```
 
-- It appears on the home page for a signed-in user, right after logging in or when already signed in. Sessions last 30 days, so waiting for the next login could take weeks. Staying on the home page avoids interrupting a task.
+- It appears on the home page (or the trip planner, for users who only have that app) for a signed-in user, right after logging in or when already signed in. Sessions last 30 days, so waiting for the next login could take weeks. Staying on the home page avoids interrupting a task.
 - **In the installed mobile app** it appears if the lock is off on that phone. "Turn on" adds a passkey, or checks the existing one, and turns on the lock unless its switch was turned off.
 - **In a browser** it appears only if passkeys are supported and the user has none yet. It does not mention the lock.
 - It uses the suggested passkey name, and asks for the password first if the login is more than a day old.
@@ -81,10 +81,10 @@ Login page                    Lock screen                 Profile
 ### 1. Passkeys
 
 - Add `@better-auth/passkey` `1.7.29`, the same version as `better-auth`. It brings in `@simplewebauthn/server` and `@simplewebauthn/browser`.
-- **Domain:** passkeys belong to `almarto.es`, not `www.almarto.es`, so they survive a move to another subdomain. A pure function derives it from `BETTER_AUTH_URL`: `almarto.es` for that domain and its subdomains, otherwise the URL's own host (`localhost` in development).
+- **Domain:** passkeys belong to `almarto.es`, not `www.almarto.es`, so they survive a move to another subdomain. A pure function derives it from `BETTER_AUTH_URL`: `almarto.es` for that domain and its subdomains, otherwise the URL's own host (`localhost` in development). On that domain the server accepts passkeys from `BETTER_AUTH_URL`, `https://almarto.es` and `https://www.almarto.es`.
 - `userVerification` and `residentKey` are `required`: a passkey always asks for biometrics or the device passcode, and works without typing a username.
 - **Database:** the `better-auth` migration creates the `passkey` table. It already runs before our SQL files on production deploys, so no new SQL file is needed.
-- **Sessions:** every passkey or password check creates a new session. A hook deletes the one it replaces, otherwise several unlocks a day would pile up for 30 days.
+- **Sessions:** every passkey or password check creates a new session. A hook makes the one it replaces expire a minute later and deletes the user's expired ones, otherwise several unlocks a day would pile up for 30 days. It is not deleted at once because a session check already on its way with the old cookie would clear the new one and log the user out.
 
 ### 2. Lock
 
@@ -123,4 +123,4 @@ Login page                    Lock screen                 Profile
 
 ## Before merging
 
-- `BETTER_AUTH_URL` in Vercel's production environment must be the address the app is opened at, `https://www.almarto.es`. Otherwise the server rejects every passkey.
+- `BETTER_AUTH_URL` in Vercel's production environment must be an `almarto.es` address. Otherwise passkeys are tied to the wrong domain and fail.
