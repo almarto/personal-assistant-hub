@@ -36,7 +36,7 @@ export function accountDisplayName(account: {
 const ZERO = BigInt(0);
 const HUNDRED = BigInt(100);
 
-function toCents(amount: string): bigint {
+export function toCents(amount: string): bigint {
   const trimmed = amount.trim();
   const negative = trimmed.startsWith("-");
   const unsigned = trimmed.replace(/^[-+]/, "");
