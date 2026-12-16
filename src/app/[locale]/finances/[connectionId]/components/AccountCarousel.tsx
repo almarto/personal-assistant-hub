@@ -42,6 +42,8 @@ function Card({
       className={`${styles.accountCard} ${selected ? styles.accountCardSelected : ""}`}
       scroll={false}
       onNavigate={onNavigate}
+      // The address can hold a half-typed search; never send it ahead of time.
+      prefetch={false}
     >
       <span className={styles.accountCardTop}>
         <span className={styles.accountTitle}>{card.title}</span>

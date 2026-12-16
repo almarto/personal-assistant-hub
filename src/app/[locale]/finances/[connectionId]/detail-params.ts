@@ -63,3 +63,18 @@ export function historyEditHref(
     history: isSearching(search) ? search : null,
   });
 }
+
+/**
+ * The search to put in the box when `view` arrives while heading to `target`:
+ * a history page we did not ask for was reached with Back or Forward. Null
+ * keeps what is typed.
+ */
+export function historyToAdopt(
+  target: DetailView,
+  view: DetailView
+): MovementSearch | null {
+  if (!view.history) return null;
+  const isExpected =
+    target.history !== null && isSameSearch(target.history, view.history);
+  return isExpected ? null : view.history;
+}

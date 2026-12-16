@@ -13,9 +13,12 @@ export const EMPTY_SEARCH: MovementSearch = { text: "", min: "", max: "" };
 export type AmountInput =
   { kind: "empty" } | { kind: "invalid" } | { kind: "amount"; cents: bigint };
 
-/** Units, with or without thousands separators, then up to two decimals. */
+/**
+ * Units, with or without thousands separators, then up to two decimals. A
+ * separator with nothing after it is fine: the decimals are still being typed.
+ */
 const AMOUNT =
-  /^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*|\d+)(?:([.,])(\d{1,2}))?$/;
+  /^([1-9]\d{0,2}(?:([.,])\d{3})(?:\2\d{3})*|\d+)(?:([.,])(\d{0,2}))?$/;
 
 /** Reads "20", "20,50", "1.500,50" or "1,500.50"; the sign is ignored. */
 export function parseAmountInput(value: string): AmountInput {

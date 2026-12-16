@@ -10,6 +10,7 @@ interface MonthSwitcherProps {
   months: string[];
   selectedMonth: string | null;
   hrefFor: (month: string) => string;
+  onNavigate: (month: string) => void;
 }
 
 function Arrow({ direction }: { direction: "previous" | "next" }) {
@@ -35,6 +36,7 @@ export function MonthSwitcher({
   months,
   selectedMonth,
   hrefFor,
+  onNavigate,
 }: MonthSwitcherProps) {
   const t = useTranslations("Finances.detail");
   const locale = useLocale();
@@ -48,6 +50,7 @@ export function MonthSwitcher({
       {older ? (
         <Link
           href={hrefFor(older)}
+          onNavigate={() => onNavigate(older)}
           aria-label={t("previousMonth")}
           className={styles.monthArrow}
           scroll={false}
@@ -68,6 +71,7 @@ export function MonthSwitcher({
       {newer ? (
         <Link
           href={hrefFor(newer)}
+          onNavigate={() => onNavigate(newer)}
           aria-label={t("nextMonth")}
           className={styles.monthArrow}
           scroll={false}

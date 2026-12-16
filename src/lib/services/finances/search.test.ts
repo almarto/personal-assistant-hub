@@ -26,6 +26,8 @@ describe("parseAmountInput", () => {
     ["1.234.567", 123456700],
     [" 20 € ", 2000],
     ["-50", 5000],
+    ["20,", 2000],
+    ["1.500,", 150000],
   ])("reads %j", (value, cents) => {
     expect(parseAmountInput(value)).toEqual({
       kind: "amount",

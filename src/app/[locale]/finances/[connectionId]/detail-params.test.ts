@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_SEARCH } from "@/lib/services/finances/search";
 
 import type { DetailView } from "./detail-params";
-import { detailHref, historyEditHref, readDetailView } from "./detail-params";
+import {
+  detailHref,
+  historyEditHref,
+  historyToAdopt,
+  readDetailView,
+} from "./detail-params";
 
 describe("detailHref", () => {
   it("leaves out what is not set", () => {
@@ -86,5 +91,27 @@ describe("historyEditHref", () => {
     expect(historyEditHref("c-1", view, EMPTY_SEARCH)).toBe(
       "/finances/c-1?account=a-2&month=2026-11"
     );
+  });
+});
+
+describe("historyToAdopt", () => {
+  const month: DetailView = { account: null, month: "2026-11", history: null };
+  const netflix = { text: "netflix", min: "", max: "" };
+
+  it("takes the search of a history page reached with Back", () => {
+    expect(historyToAdopt(month, { ...month, history: netflix })).toEqual(
+      netflix
+    );
+  });
+
+  it("keeps what is typed when our own navigation arrives", () => {
+    const requested = { ...month, history: { ...netflix, text: "netflix " } };
+    expect(
+      historyToAdopt(requested, { ...month, history: netflix })
+    ).toBeNull();
+  });
+
+  it("keeps what is typed when returning to the month", () => {
+    expect(historyToAdopt({ ...month, history: netflix }, month)).toBeNull();
   });
 });

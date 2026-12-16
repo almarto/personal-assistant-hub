@@ -2,7 +2,7 @@
 
 import { ArrowLeft, History } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import { Link, useRouter } from "@/i18n/routing";
 import type { MovementSearch } from "@/lib/services/finances/search";
@@ -15,7 +15,7 @@ import type { StoredTransaction } from "@/lib/services/finances/transactions";
 
 import { formatMonth } from "../../format";
 import type { DetailView } from "../detail-params";
-import { detailHref, historyEditHref } from "../detail-params";
+import { detailHref, historyEditHref, historyToAdopt } from "../detail-params";
 import styles from "../page.module.css";
 import type { CarouselCard } from "./AccountCarousel";
 import { AccountCarousel } from "./AccountCarousel";
@@ -60,33 +60,34 @@ export function AccountMovements({
   const locale = useLocale();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  // What is typed wins over the address for as long as the page is open.
+  // What is typed wins over the address, except after Back or Forward.
   const [search, setSearch] = useState<MovementSearch>(
     view.history ?? EMPTY_SEARCH
   );
-  // The view being navigated to, so that an edit never undoes a click on
-  // another account or on "back" that the server has not answered yet.
-  const target = useRef(view);
+  // The view being navigated to. Every navigation builds on it, so a quick
+  // second action never undoes one the server has not answered yet.
+  const [target, setTarget] = useState(view);
+  const [arrivedView, setArrivedView] = useState(view);
+
+  if (view !== arrivedView) {
+    setArrivedView(view);
+    setTarget(view);
+    const adopted = historyToAdopt(target, view);
+    if (adopted) setSearch(adopted);
+  }
 
   useEffect(() => {
-    target.current = view;
-  }, [view]);
-
-  useEffect(() => {
+    const href = historyEditHref(connectionId, target, search);
+    if (!href) return;
     const timer = setTimeout(() => {
-      const href = historyEditHref(connectionId, target.current, search);
-      if (!href) return;
-      target.current = {
-        ...target.current,
-        history: isSearching(search) ? search : null,
-      };
+      setTarget({ ...target, history: isSearching(search) ? search : null });
       startTransition(() => router.replace(href, { scroll: false }));
     }, TYPING_PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [connectionId, view, search, router]);
+  }, [connectionId, target, search, router]);
 
   function open(next: DetailView) {
-    target.current = next;
+    setTarget(next);
     startTransition(() =>
       router.push(detailHref(connectionId, next), { scroll: false })
     );
@@ -103,15 +104,19 @@ export function AccountMovements({
 
   const monthName = view.month ? formatMonth(view.month, locale) : null;
   const oldestMonth = months.at(-1);
-  const monthView: DetailView = { ...view, history: null };
+  const monthView: DetailView = { ...target, history: null };
 
   function accountView(account: string | null): DetailView {
-    return { ...view, account, history: isHistory ? typedSearch : null };
+    return {
+      ...target,
+      account,
+      history: target.history ? typedSearch : null,
+    };
   }
 
   function clearSearch() {
     setSearch(EMPTY_SEARCH);
-    if (isHistory) open(monthView);
+    if (target.history) open(monthView);
   }
 
   function historyButton(className: string) {
@@ -119,7 +124,7 @@ export function AccountMovements({
       <button
         type="button"
         className={className}
-        onClick={() => open({ ...view, history: search })}
+        onClick={() => open({ ...target, history: search })}
       >
         <History size={18} aria-hidden="true" />
         {t("search.searchHistory")}
@@ -164,9 +169,7 @@ export function AccountMovements({
           href: detailHref(connectionId, accountView(account.id)),
         }))}
         selectedAccountId={view.account}
-        onNavigate={(account) => {
-          target.current = accountView(account);
-        }}
+        onNavigate={(account) => setTarget(accountView(account))}
       />
 
       <section className={styles.movements}>
@@ -177,9 +180,7 @@ export function AccountMovements({
               href={detailHref(connectionId, monthView)}
               scroll={false}
               className={styles.backToMonth}
-              onNavigate={() => {
-                target.current = monthView;
-              }}
+              onNavigate={() => setTarget(monthView)}
             >
               <ArrowLeft size={16} aria-hidden="true" />
               {monthName
@@ -193,6 +194,7 @@ export function AccountMovements({
               hrefFor={(month) =>
                 detailHref(connectionId, { ...monthView, month })
               }
+              onNavigate={(month) => setTarget({ ...monthView, month })}
             />
           )}
         </div>
