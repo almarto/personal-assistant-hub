@@ -49,7 +49,8 @@
   align-items: center;
   justify-content: center;
   z-index: 50;
-  padding: var(--spacing-md);
+  padding: max(var(--spacing-md), var(--safe-area-top)) max(var(--spacing-md), var(--safe-area-right))
+    max(var(--spacing-md), var(--safe-area-bottom)) max(var(--spacing-md), var(--safe-area-left));
 }
 
 .modalContent {
@@ -58,7 +59,7 @@
   padding: var(--spacing-xl);
   width: 100%;
   max-width: 560px;
-  max-height: 90vh;
+  max-height: min(90dvh, 100%);
   overflow-y: auto;
 }
 

@@ -43,12 +43,17 @@ export default function ShareBabyButton({
   const [error, setError] = useState("");
 
   const loadData = async () => {
-    const [sharesResult, usersResult] = await Promise.all([
-      getSharesAction(babyId),
-      getPotentialShareUsersAction(babyId),
-    ]);
-    setShares(sharesResult);
-    setPotentialUsers(usersResult);
+    try {
+      const [sharesResult, usersResult] = await Promise.all([
+        getSharesAction(babyId),
+        getPotentialShareUsersAction(babyId),
+      ]);
+      setShares(sharesResult);
+      setPotentialUsers(usersResult);
+    } catch (loadError) {
+      console.error("Could not load who has access to the baby", loadError);
+      setError(t("errorGeneric"));
+    }
   };
 
   useEffect(() => {
@@ -85,7 +90,12 @@ export default function ShareBabyButton({
       }))
     )
       return;
-    await unshareBabyAction(babyId, userId);
+    setError("");
+    const res = await unshareBabyAction(babyId, userId);
+    if (!res.success) {
+      setError(res.error || t("errorGeneric"));
+      return;
+    }
     loadData();
   };
 

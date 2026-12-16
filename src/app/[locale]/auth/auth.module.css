@@ -3,16 +3,17 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
-  padding: var(--spacing-md);
+  min-height: 100svh;
+  padding: calc(var(--spacing-md) + var(--safe-area-top)) calc(var(--spacing-md) + var(--safe-area-right))
+    calc(var(--spacing-md) + var(--safe-area-bottom)) calc(var(--spacing-md) + var(--safe-area-left));
   background-color: var(--color-background);
   position: relative;
 }
 
 .languageWrapper {
   position: absolute;
-  top: var(--spacing-md);
-  right: var(--spacing-md);
+  top: calc(var(--spacing-md) + var(--safe-area-top));
+  right: calc(var(--spacing-md) + var(--safe-area-right));
   z-index: 10;
 }
 

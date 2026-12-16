@@ -1,19 +1,9 @@
-.container {
-  margin-bottom: var(--spacing-lg);
-}
-
-.title {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text);
-  margin: 0 0 var(--spacing-md);
-}
-
 .tabs {
   display: flex;
   gap: var(--spacing-md);
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
   overflow-x: auto;
+  margin-bottom: var(--spacing-lg);
 }
 
 .tab {
@@ -30,4 +20,11 @@
 .tab[data-active="true"] {
   color: var(--color-primary);
   border-bottom-color: var(--color-primary);
+}
+
+/* Phones use the bottom bar instead. */
+@media (max-width: 600px) {
+  .tabs {
+    display: none;
+  }
 }

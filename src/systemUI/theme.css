@@ -31,6 +31,15 @@
   --spacing-lg: 24px;
   --spacing-xl: 32px;
 
+  /* Parts of the screen covered by the notch, the rounded corners and the home bar */
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
+
+  /* Layout */
+  --bottom-bar-height: 56px;
+
   /* Typography */
   --font-size-sm: 14px;
   --font-size-base: 16px;

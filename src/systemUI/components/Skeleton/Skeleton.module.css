@@ -13,3 +13,9 @@
   border-radius: var(--border-radius-sm, 6px);
   animation: pulse 1.4s ease-in-out infinite;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    animation: none;
+  }
+}

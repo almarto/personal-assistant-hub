@@ -219,12 +219,15 @@
     "passwordUpdated": "Password updated."
   },
   "Navigation": {
+    "loading": "Loading",
+    "home": "Home: Personal Assistant Hub",
     "admin": "Admin",
     "profile": "Profile",
     "schedule": "Schedule",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "stopImpersonating": "Stop impersonation"
+    "stopImpersonating": "Stop impersonation",
+    "sections": "Sections"
   },
   "TripPlanner": {
     "title": "Luggage Trip Planner",
@@ -444,6 +447,9 @@
       "groups": "Groups",
       "tasks": "Tasks",
       "payments": "Payments"
+    },
+    "tabsShort": {
+      "loans": "Loans"
     },
     "title": "House Renovations",
     "addTask": "Add Task",
