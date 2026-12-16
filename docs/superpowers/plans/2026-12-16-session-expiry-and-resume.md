@@ -47,7 +47,7 @@
 
 **Produces:** `SESSION_OPTIONS: { expiresIn: number; updateAge: number }` (seconds). `getSession()` keeps its signature.
 
-- [ ] **Step 1: Write the failing test.** Mock `@/lib/auth` with a real `betterAuth` instance using `memoryAdapter` from `better-auth/adapters/memory`, `emailAndPassword` and `session: SESSION_OPTIONS`. Mock `headers()` from `next/headers` to return the cookie from a sign-up. Set the stored session's `expiresAt` to 28 days from now (last renewed 2 days ago).
+- [x] **Step 1: Write the failing test.** Mock `@/lib/auth` with a real `betterAuth` instance using `memoryAdapter` from `better-auth/adapters/memory`, `emailAndPassword` and `session: SESSION_OPTIONS`. Mock `headers()` from `next/headers` to return the cookie from a sign-up. Set the stored session's `expiresAt` to 28 days from now (last renewed 2 days ago).
 
 ```ts
 it("leaves renewal to the browser", async () => {
@@ -61,11 +61,11 @@ it("sends a 30-day cookie on the browser's check after a server read", async () 
 });
 ```
 
-- [ ] **Step 2:** `pnpm vitest run src/lib/session.test.ts`. Expected: both fail, once `SESSION_OPTIONS` exists.
-- [ ] **Step 3: Implement.** `getSession()` passes `query: { disableRefresh: true }`; its comment explains why. `auth.ts` uses `session: SESSION_OPTIONS`.
-- [ ] **Step 4:** Replace every direct `auth.api.getSession(...)` call with `getSession()` and remove unused imports. `grep -rn "auth.api.getSession" src` must list only `session.ts` and tests.
-- [ ] **Step 5:** `pnpm test && pnpm tsc --noEmit && pnpm lint`. Expected: all pass.
-- [ ] **Step 6:** Commit `fix(auth): renew the session cookie while the app is in use`.
+- [x] **Step 2:** `pnpm vitest run src/lib/session.test.ts`. Expected: both fail, once `SESSION_OPTIONS` exists.
+- [x] **Step 3: Implement.** `getSession()` passes `query: { disableRefresh: true }`; its comment explains why. `auth.ts` uses `session: SESSION_OPTIONS`.
+- [x] **Step 4:** Replace every direct `auth.api.getSession(...)` call with `getSession()` and remove unused imports. `grep -rn "auth.api.getSession" src` must list only `session.ts` and tests.
+- [x] **Step 5:** `pnpm test && pnpm tsc --noEmit && pnpm lint`. Expected: all pass.
+- [x] **Step 6:** Commit `fix(auth): renew the session cookie while the app is in use`.
 
 ### Task 2: Go to login when the session ends
 
@@ -85,7 +85,7 @@ export async function logOut(signOut: () => Promise<{ error: unknown }>): Promis
 // PageLayout gains: requiresSession?: boolean (default true)
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```ts
 // isSessionGone
@@ -103,13 +103,13 @@ no session and no guest cookie → TripAccessDeniedError with reason "signin_req
 no session and a matching guest cookie → { type: "guest", participantId }
 ```
 
-- [ ] **Step 2:** `pnpm vitest run src/lib/session-end.test.ts src/lib/auth-guards.test.ts`. Expected: the new tests fail, except the guest one.
-- [ ] **Step 3: Implement `session-end.ts`.** The logging-out flag is a module variable. Full page loads reset it and the cached session, so nothing else has to.
-- [ ] **Step 4: Implement `SessionGuard`** (renders `null`). When `useSession()` is neither pending nor refetching and has no data or error, and `isLoggingOut()` is false, it calls `isSessionGone(() => authClient.getSession())` and then `goToSignIn()`. The second check covers the old value after login.
-- [ ] **Step 5: Connect it.** `PageLayout` renders the guard when `requiresSession`; the trip layout passes `false`. `LogoutButton` uses `logOut`. `/baby` redirects to login with `callbackUrl: "/baby"`.
-- [ ] **Step 6: Trips.** `requireTripAccess` always denies with `signin_required`; update its comment, and remove `reason` and the `notFound()` branch if nothing else uses them. The guest cookie gets `maxAge: 60 * 60 * 24 * 365`.
-- [ ] **Step 7:** `pnpm test && pnpm tsc --noEmit && pnpm lint`. Expected: all pass.
-- [ ] **Step 8:** Commit `fix(auth): go to login when the session has expired`.
+- [x] **Step 2:** `pnpm vitest run src/lib/session-end.test.ts src/lib/auth-guards.test.ts`. Expected: the new tests fail, except the guest one.
+- [x] **Step 3: Implement `session-end.ts`.** The logging-out flag is a module variable. Full page loads reset it and the cached session, so nothing else has to.
+- [x] **Step 4: Implement `SessionGuard`** (renders `null`). When `useSession()` is neither pending nor refetching and has no data or error, and `isLoggingOut()` is false, it calls `isSessionGone(() => authClient.getSession())` and then `goToSignIn()`. The second check covers the old value after login.
+- [x] **Step 5: Connect it.** `PageLayout` renders the guard when `requiresSession`; the trip layout passes `false`. `LogoutButton` uses `logOut`. `/baby` redirects to login with `callbackUrl: "/baby"`.
+- [x] **Step 6: Trips.** `requireTripAccess` always denies with `signin_required`; update its comment, and remove `reason` and the `notFound()` branch if nothing else uses them. The guest cookie gets `maxAge: 60 * 60 * 24 * 365`.
+- [x] **Step 7:** `pnpm test && pnpm tsc --noEmit && pnpm lint`. Expected: all pass.
+- [x] **Step 8:** Commit `fix(auth): go to login when the session has expired`.
 
 ### Task 3: Requests that get a 401
 
@@ -119,11 +119,11 @@ no session and a matching guest cookie → { type: "guest", participantId }
 
 **Produces:** `fetchWithSession(input: RequestInfo | URL, init?: RequestInit): Promise<Response>`
 
-- [ ] **Step 1: Write the failing tests** with `fetch` and `goToSignIn` mocked: a 401 calls `goToSignIn` once and returns the response; 200, 403 and 500 do not call it; a rejected `fetch` rejects with the same error and does not call it.
-- [ ] **Step 2:** `pnpm vitest run src/lib/fetch-with-session.test.ts`. Expected: FAIL, module not found.
-- [ ] **Step 3:** Implement it and replace every `fetch(` in the five files. `grep -rnE "[^a-zA-Z.]fetch\(" "src/app/[locale]"` must return nothing.
-- [ ] **Step 4:** `pnpm test && pnpm tsc --noEmit && pnpm lint`. Expected: all pass.
-- [ ] **Step 5:** Commit `fix(inventory): go to login when a request finds no session`.
+- [x] **Step 1: Write the failing tests** with `fetch` and `goToSignIn` mocked: a 401 calls `goToSignIn` once and returns the response; 200, 403 and 500 do not call it; a rejected `fetch` rejects with the same error and does not call it.
+- [x] **Step 2:** `pnpm vitest run src/lib/fetch-with-session.test.ts`. Expected: FAIL, module not found.
+- [x] **Step 3:** Implement it and replace every `fetch(` in the five files. `grep -rnE "[^a-zA-Z.]fetch\(" "src/app/[locale]"` must return nothing.
+- [x] **Step 4:** `pnpm test && pnpm tsc --noEmit && pnpm lint`. Expected: all pass.
+- [x] **Step 5:** Commit `fix(inventory): go to login when a request finds no session`.
 
 ### Task 4: Reopen on the last page
 
@@ -146,7 +146,7 @@ export function clearLastPage(): void;
 export function takePathToResume(currentPath: string, isInstalled: boolean, now: number): string | null;
 ```
 
-- [ ] **Step 1: Write the failing tests.** Base case: `/finances` saved 1 hour ago, current path `/`, installed, not started → `/finances`. Each of these changes alone gives `null`:
+- [x] **Step 1: Write the failing tests.** Base case: `/finances` saved 1 hour ago, current path `/`, installed, not started → `/finances`. Each of these changes alone gives `null`:
 
 ```ts
 leftAt exactly 12 h ago          leftAt in the future         hasStarted: true
@@ -156,11 +156,11 @@ stored: "{broken"                stored: '{"path":1}'         path "/", "//evil.
 
 With stubbed storages: `takePathToResume` returns the page once and `null` the second time; `saveLastPage` writes nothing while `isLoggingOut()`; a successful `logOut` removes `last-page`.
 
-- [ ] **Step 2:** `pnpm vitest run src/lib/last-page.test.ts src/lib/session-end.test.ts`. Expected: the new tests fail.
-- [ ] **Step 3: Implement `last-page.ts`**, and call `clearLastPage()` from `logOut` before it navigates.
-- [ ] **Step 4: Implement `LastPage`** (renders `null`), using `usePathname` and `useRouter` from `@/i18n/routing`. On each path change it first calls `takePathToResume`. With a result, it calls `router.replace`; otherwise it calls `saveLastPage`. It also saves when `document.visibilityState` becomes `hidden`. Installed means `matchMedia("(display-mode: standalone)").matches`. `PageLayout` always renders it.
-- [ ] **Step 5:** `pnpm test && pnpm tsc --noEmit && pnpm lint && pnpm build`. Expected: all pass.
-- [ ] **Step 6:** Commit `fix(pwa): reopen the installed app on the last page`.
+- [x] **Step 2:** `pnpm vitest run src/lib/last-page.test.ts src/lib/session-end.test.ts`. Expected: the new tests fail.
+- [x] **Step 3: Implement `last-page.ts`**, and call `clearLastPage()` from `logOut` before it navigates.
+- [x] **Step 4: Implement `LastPage`** (renders `null`), using `usePathname` and `useRouter` from `@/i18n/routing`. On each path change it first calls `takePathToResume`. With a result, it calls `router.replace`; otherwise it calls `saveLastPage`. It also saves when `document.visibilityState` becomes `hidden`. Installed means `matchMedia("(display-mode: standalone)").matches`. `PageLayout` always renders it.
+- [x] **Step 5:** `pnpm test && pnpm tsc --noEmit && pnpm lint && pnpm build`. Expected: all pass.
+- [x] **Step 6:** Commit `fix(pwa): reopen the installed app on the last page`.
 
 ### Task 5: Check it by hand
 
