@@ -17,35 +17,24 @@ import {
   formatDateTime,
   formatMoney,
 } from "../format";
-import { AccountCarousel } from "./components/AccountCarousel";
+import { AccountMovements } from "./components/AccountMovements";
 import { DeleteBankDataButton } from "./components/DeleteBankDataButton";
-import { MonthSwitcher } from "./components/MonthSwitcher";
-import { TransactionList } from "./components/TransactionList";
+import type { DetailSearchParams } from "./detail-params";
+import { readDetailView } from "./detail-params";
 import styles from "./page.module.css";
 
 const BOOKED_TYPES = new Set(["ITBD", "CLBD"]);
 const AVAILABLE_TYPES = new Set(["ITAV", "CLAV"]);
-
-function detailHref(
-  connectionId: string,
-  params: { account: string | null; month: string | null }
-): string {
-  const query = new URLSearchParams();
-  if (params.account) query.set("account", params.account);
-  if (params.month) query.set("month", params.month);
-  const search = query.toString();
-  return `/finances/${connectionId}${search ? `?${search}` : ""}`;
-}
 
 export default async function BankDetailPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string; connectionId: string }>;
-  searchParams: Promise<{ account?: string; month?: string }>;
+  searchParams: Promise<DetailSearchParams>;
 }) {
   const { locale, connectionId } = await params;
-  const { account, month } = await searchParams;
+  const { account, month, history } = readDetailView(await searchParams);
 
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
@@ -61,8 +50,9 @@ export default async function BankDetailPage({
   const now = new Date();
   const [detail, movementCount] = await Promise.all([
     getBankDetail(session.user.id, connectionId, {
-      accountId: account ?? null,
-      month: month ?? null,
+      accountId: account,
+      month,
+      history,
       now,
     }),
     countMovementsForConnection(session.user.id, connectionId),
@@ -89,10 +79,6 @@ export default async function BankDetailPage({
       ? formatMoney(item.balance.amount, item.balance.currency, locale)
       : null,
     note: balanceNote(item.balance),
-    href: detailHref(bank.id, {
-      account: item.id,
-      month: detail.selectedMonth,
-    }),
   }));
   const allCard = {
     title: t("detail.allAccounts"),
@@ -104,7 +90,6 @@ export default async function BankDetailPage({
             .join(" · ")
         : null,
     note: t("detail.allAccountsNote"),
-    href: detailHref(bank.id, { account: null, month: detail.selectedMonth }),
   };
   const accountTitles =
     detail.selectedAccountId === null && detail.accounts.length > 1
@@ -186,38 +171,23 @@ export default async function BankDetailPage({
           </div>
         )}
 
-        <AccountCarousel
+        <AccountMovements
+          connectionId={bank.id}
+          view={{
+            account: detail.selectedAccountId,
+            month: detail.selectedMonth,
+            history: detail.history,
+          }}
           allCard={allCard}
           accounts={carouselAccounts}
-          selectedAccountId={detail.selectedAccountId}
+          months={detail.months}
+          transactions={detail.transactions}
+          currency={
+            detail.allTotals.length === 1 ? detail.allTotals[0].currency : null
+          }
+          accountTitles={accountTitles}
+          today={now.toISOString().slice(0, 10)}
         />
-
-        <section className={styles.movements}>
-          <div className={styles.movementsHeader}>
-            <h2 className={styles.movementsTitle}>{t("detail.movements")}</h2>
-            <MonthSwitcher
-              months={detail.months}
-              selectedMonth={detail.selectedMonth}
-              hrefFor={(target) =>
-                detailHref(bank.id, {
-                  account: detail.selectedAccountId,
-                  month: target,
-                })
-              }
-            />
-          </div>
-          <TransactionList
-            pending={detail.pending}
-            days={detail.days}
-            accountTitles={accountTitles}
-            today={now.toISOString().slice(0, 10)}
-            emptyMessage={
-              detail.months.length === 0
-                ? t("detail.noMonths")
-                : t("detail.noMovements")
-            }
-          />
-        </section>
       </div>
     </PageLayout>
   );

@@ -2,12 +2,18 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/i18n/routing", () => ({
+  Link: "a",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 
 import { EMPTY_SEARCH } from "@/lib/services/finances/search";
 import type { StoredTransaction } from "@/lib/services/finances/transactions";
 
 import messages from "../../../../../../messages/en.json";
+import { AccountMovements } from "./AccountMovements";
 import { MovementSearchBar } from "./MovementSearchBar";
 import { TransactionList } from "./TransactionList";
 
@@ -150,5 +156,58 @@ describe("TransactionList", () => {
     expect(list([], { text: "netflix" })).toContain("Nothing here");
     expect(list([pending], { text: "netflix" })).not.toContain("Nothing here");
     expect(list([pending])).toContain("Nothing here");
+  });
+});
+
+describe("AccountMovements", () => {
+  function section(
+    transactions: StoredTransaction[],
+    historyText: string | null
+  ): string {
+    return render(
+      createElement(AccountMovements, {
+        connectionId: "c-1",
+        view: {
+          account: null,
+          month: "2026-11",
+          history: historyText ? { ...EMPTY_SEARCH, text: historyText } : null,
+        },
+        allCard: {
+          title: "All accounts",
+          subtitle: null,
+          balance: null,
+          note: "",
+        },
+        accounts: [],
+        months: ["2026-11", "2026-10"],
+        transactions,
+        currency: "EUR",
+        accountTitles: null,
+        today: "2026-12-16",
+      })
+    );
+  }
+
+  it("starts on the month, without offering the history", () => {
+    const html = section([tx("t1", "2026-11-02", "Netflix")], null);
+    expect(html).toContain("Previous month");
+    expect(html).toContain("November 2026");
+    expect(html).not.toContain("Search the full history");
+    expect(html).not.toContain("Clear filters");
+  });
+
+  it("shows a history search with the way back to the month", () => {
+    const html = section([tx("t1", "2026-10-27", "Netflix")], "netflix");
+    expect(html).toContain("Back to November 2026");
+    expect(html).not.toContain("Previous month");
+    expect(html).toContain('value="netflix"');
+    expect(html).toMatch(/1 movement<\/strong> in the full history/);
+    expect(html).not.toContain("Search the full history");
+  });
+
+  it("says how far back the data goes when the history has no match", () => {
+    const html = section([], "netflix");
+    expect(html).toContain("Nothing in the full history");
+    expect(html).toContain("We only store movements since October 2026.");
   });
 });

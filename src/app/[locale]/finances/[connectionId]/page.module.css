@@ -364,6 +364,104 @@
   color: var(--fin-muted);
 }
 
+.emptySearch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 48px var(--spacing-lg);
+  text-align: center;
+}
+
+.emptySearchTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-secondary);
+}
+
+.emptySearchText {
+  margin: 0;
+  max-width: 400px;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.searchHistory,
+.searchLink,
+.backToMonth {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: 44px;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.searchHistory {
+  margin-top: 12px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: none;
+  border-radius: var(--border-radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.searchLink {
+  padding: 0 var(--spacing-sm);
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.backToMonth {
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-secondary);
+}
+
+.searchHistory:focus-visible,
+.searchLink:focus-visible,
+.backToMonth:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.searchSummary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-xs) 12px;
+  padding-left: var(--spacing-xs);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.searchCount {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-secondary);
+}
+
+.historyFooter {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-sm) 20px;
+}
+
+.movementsLoading {
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
 .pendingBlock {
   background: #fffbeb;
   border-bottom: 1px solid #fde68a;
