@@ -21,14 +21,18 @@ interface AccountCarouselProps {
   allCard: Omit<CarouselCard, "id">;
   accounts: CarouselCard[];
   selectedAccountId: string | null;
+  /** Called with the account about to be shown; null means all of them. */
+  onNavigate: (accountId: string | null) => void;
 }
 
 function Card({
   card,
   selected,
+  onNavigate,
 }: {
   card: Omit<CarouselCard, "id">;
   selected: boolean;
+  onNavigate: () => void;
 }) {
   const t = useTranslations("Finances.detail");
   return (
@@ -37,6 +41,9 @@ function Card({
       aria-current={selected ? "true" : undefined}
       className={`${styles.accountCard} ${selected ? styles.accountCardSelected : ""}`}
       scroll={false}
+      onNavigate={onNavigate}
+      // The address can hold a half-typed search; never send it ahead of time.
+      prefetch={false}
     >
       <span className={styles.accountCardTop}>
         <span className={styles.accountTitle}>{card.title}</span>
@@ -56,6 +63,7 @@ export function AccountCarousel({
   allCard,
   accounts,
   selectedAccountId,
+  onNavigate,
 }: AccountCarouselProps) {
   const t = useTranslations("Finances.detail");
   const trackRef = useRef<HTMLDivElement>(null);
@@ -122,7 +130,11 @@ export function AccountCarousel({
       </div>
       <div className={styles.accountsRow}>
         <div className={styles.pinnedCard}>
-          <Card card={allCard} selected={selectedAccountId === null} />
+          <Card
+            card={allCard}
+            selected={selectedAccountId === null}
+            onNavigate={() => onNavigate(null)}
+          />
         </div>
         <div className={styles.trackWrap}>
           <div ref={trackRef} className={styles.track}>
@@ -131,6 +143,7 @@ export function AccountCarousel({
                 key={account.id}
                 card={account}
                 selected={account.id === selectedAccountId}
+                onNavigate={() => onNavigate(account.id)}
               />
             ))}
           </div>

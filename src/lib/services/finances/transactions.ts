@@ -150,11 +150,14 @@ export async function replacePendingTransactions(
   );
 }
 
-/** Pending movements (any date) plus booked movements of `month` (`YYYY-MM`). */
+/**
+ * Pending movements (any date) plus booked movements of `month` (`YYYY-MM`),
+ * or of every stored month when it is null.
+ */
 export async function listTransactions(
   userId: string,
   connectionId: string,
-  filter: { accountId: string | null; month: string }
+  filter: { accountId: string | null; month: string | null }
 ): Promise<StoredTransaction[]> {
   if (!isUuid(connectionId)) return [];
   if (filter.accountId !== null && !isUuid(filter.accountId)) return [];
@@ -169,7 +172,8 @@ export async function listTransactions(
      JOIN bank_connections c ON c.id = a.connection_id
      WHERE c.user_id = $1 AND c.id = $2
        AND ($3::uuid IS NULL OR t.account_id = $3::uuid)
-       AND (t.status = 'pending' OR to_char(${EFFECTIVE_DATE}, 'YYYY-MM') = $4)
+       AND ($4::text IS NULL OR t.status = 'pending'
+            OR to_char(${EFFECTIVE_DATE}, 'YYYY-MM') = $4)
      ORDER BY ${EFFECTIVE_DATE} DESC NULLS FIRST, t.created_at DESC, t.id`,
     [userId, connectionId, filter.accountId, filter.month]
   );

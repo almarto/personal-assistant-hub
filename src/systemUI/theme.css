@@ -10,6 +10,7 @@
   --color-border: #cbd5e1;
   --color-border-subtle: #e5e7eb;
   --color-overlay: rgba(11, 31, 51, 0.55);
+  --color-on-primary: #ffffff;
 
   /* Destructive actions */
   --color-danger: #b91c1c;
@@ -69,6 +70,10 @@
 [data-theme="finances"] {
   --color-primary: #0f766e; /* Deep teal */
   --color-secondary: #0b1f33; /* Ink navy */
+  --color-primary-soft: #d5ece8;
+  --color-primary-soft-text: #134e48;
+  --color-focus-ring: #99d3cc;
+  --color-highlight: #bfe6e0; /* Text found by a search */
 }
 
 [data-theme="wellness"] {

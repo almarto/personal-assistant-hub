@@ -1,0 +1,194 @@
+/* Search bar, following the "Buscar movimientos" boards. */
+
+.bar {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.bar:focus-within {
+  border-color: var(--color-primary);
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 6px 6px 6px 18px;
+}
+
+.main:has(.text:focus-visible) {
+  border-radius: 15px;
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.searchIcon {
+  flex: none;
+  color: var(--color-primary);
+}
+
+.text {
+  flex: 1 1 120px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--spacing-xs);
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-size-base);
+  color: var(--color-secondary);
+}
+
+.text::placeholder,
+.amountInput::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+.clearText {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.amountToggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: 48px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 11px;
+  background: var(--color-background);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.amountToggleActive {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-soft-text);
+}
+
+.chevron,
+.chevronOpen {
+  transition: transform 0.15s;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-md) var(--spacing-lg);
+  padding: var(--spacing-md) 18px 18px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.amounts {
+  flex: 0 1 320px;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+}
+
+.amountField {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.amountBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.amountBox:has([aria-invalid="true"]) {
+  border-color: var(--color-danger);
+}
+
+.amountInput {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-secondary);
+}
+
+.quickRanges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.quickRange {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+
+.quickRange[aria-pressed="true"] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+.amountBox:focus-within,
+.clearText:focus-visible,
+.amountToggle:focus-visible,
+.quickRange:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
