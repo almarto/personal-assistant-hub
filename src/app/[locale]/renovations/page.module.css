@@ -264,3 +264,10 @@
   font-weight: 600;
   color: var(--text-color, #111);
 }
+
+/* Phones use the bottom bar instead. */
+@media (max-width: 600px) {
+  .tabs {
+    display: none;
+  }
+}

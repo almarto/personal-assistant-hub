@@ -446,6 +446,9 @@
       "tasks": "Tasks",
       "payments": "Payments"
     },
+    "tabsShort": {
+      "loans": "Loans"
+    },
     "title": "House Renovations",
     "addTask": "Add Task",
     "editTask": "Edit Task",

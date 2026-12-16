@@ -1,5 +1,14 @@
 "use client";
 
+import {
+  ChartPie,
+  ClipboardList,
+  HandCoins,
+  type LucideIcon,
+  PiggyBank,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -11,6 +20,7 @@ import {
   RenovationPayment,
   RenovationTask,
 } from "@/lib/types/renovations";
+import { BottomBar } from "@/systemUI/components/BottomBar/BottomBar";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 
 import { BudgetTab } from "./components/BudgetTab";
@@ -19,11 +29,17 @@ import { MoneyBorrowedTab } from "./components/MoneyBorrowedTab";
 import { PaymentsTab } from "./components/PaymentsTab";
 import { SummaryTab } from "./components/SummaryTab";
 import { TasksTab } from "./components/TasksTab";
+import { parseTab, type Tab, TABS } from "./lib/tabs";
 import styles from "./page.module.css";
 
-type Tab = "summary" | "groups" | "tasks" | "budgets" | "loans" | "payments";
-
-const TABS: Tab[] = ["summary", "groups", "tasks", "budgets", "loans", "payments"];
+const TAB_ICONS: Record<Tab, LucideIcon> = {
+  summary: ChartPie,
+  groups: Users,
+  tasks: ClipboardList,
+  budgets: PiggyBank,
+  loans: HandCoins,
+  payments: Wallet,
+};
 
 interface RenovationsClientProps {
   accounts: RenovationAccount[];
@@ -46,12 +62,12 @@ export function RenovationsClient({
   const t = useTranslations("Renovations");
   const searchParams = useSearchParams();
 
-  const tabParam = searchParams.get("tab");
-  const activeTab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : "summary";
+  const activeTab = parseTab(searchParams.get("tab"));
 
   const setActiveTab = (tab: Tab) => {
     // Every tab is already loaded; a router navigation would fetch the page again.
     window.history.replaceState(null, "", `?tab=${tab}`);
+    window.scrollTo(0, 0);
   };
 
   return (
@@ -72,6 +88,20 @@ export function RenovationsClient({
             </button>
           ))}
         </div>
+        <BottomBar
+          items={TABS.map((tab) => {
+            const Icon = TAB_ICONS[tab];
+            return {
+              kind: "button",
+              key: tab,
+              // The full name does not fit in a bar with six sections.
+              label: tab === "loans" ? t("tabsShort.loans") : t(`tabs.${tab}`),
+              icon: <Icon size={24} />,
+              isActive: tab === activeTab,
+              onSelect: () => setActiveTab(tab),
+            };
+          })}
+        />
 
         {activeTab === "summary" && (
           <SummaryTab accounts={accounts} tasks={tasks} groups={groups} payments={payments} />

@@ -445,6 +445,9 @@
       "tasks": "Tareas",
       "payments": "Pagos"
     },
+    "tabsShort": {
+      "loans": "Préstamos"
+    },
     "title": "Reformas de Casa",
     "addTask": "Añadir Tarea",
     "editTask": "Editar Tarea",
