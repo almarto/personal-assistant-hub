@@ -1,13 +1,12 @@
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { reauthorizeConnectionAction } from "@/app/actions/finances";
 import { Link, redirect } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
 import { countMovementsForConnection } from "@/lib/services/finances/connections";
 import { getBankDetail } from "@/lib/services/finances/detail";
 import type { AccountBalance } from "@/lib/services/finances/types";
+import { getSession } from "@/lib/session";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 
 import { BankLogo } from "../components/BankLogo";
@@ -38,7 +37,7 @@ export default async function BankDetailPage({
   const { locale, connectionId } = await params;
   const { account, month, history } = readDetailView(await searchParams);
 
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   if (!session) {
     return redirect({
       href: {

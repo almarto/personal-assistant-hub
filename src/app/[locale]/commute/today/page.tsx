@@ -1,9 +1,8 @@
-import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
 import { getCommuteStatusAction, listMyCommuteConfigsAction } from "@/app/actions/commute";
 import { redirect } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 
 import styles from "../page.module.css";
@@ -16,7 +15,7 @@ export default async function CommuteTodayPage({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ config?: string }>;
 }) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   const { locale } = await params;
 
   if (!session) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { Edit2, Plus, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import {
@@ -20,11 +20,11 @@ import styles from "../page.module.css";
 interface MoneyBorrowedTabProps {
   loans: RenovationLoan[];
   repayments: RenovationLoanRepayment[];
-  onRefresh: () => Promise<void>;
 }
 
-export function MoneyBorrowedTab({ loans, repayments, onRefresh }: MoneyBorrowedTabProps) {
+export function MoneyBorrowedTab({ loans, repayments }: MoneyBorrowedTabProps) {
   const t = useTranslations("Renovations");
+  const locale = useLocale();
   const confirmDanger = useDangerConfirm();
   const [showLoanModal, setShowLoanModal] = useState(false);
   const [editingLoan, setEditingLoan] = useState<RenovationLoan | null>(null);
@@ -59,13 +59,11 @@ export function MoneyBorrowedTab({ loans, repayments, onRefresh }: MoneyBorrowed
     }
     setShowLoanModal(false);
     setEditingLoan(null);
-    await onRefresh();
   };
 
   const handleDeleteLoan = async (id: string) => {
     if (await confirmDanger({ title: t("confirmDelete") })) {
       await deleteLoanAction(id);
-      await onRefresh();
     }
   };
 
@@ -80,13 +78,11 @@ export function MoneyBorrowedTab({ loans, repayments, onRefresh }: MoneyBorrowed
       notes: (formData.get("notes") as string) || null,
     });
     setRepaymentLoanId(null);
-    await onRefresh();
   };
 
   const handleDeleteRepayment = async (id: string) => {
     if (await confirmDanger({ title: t("confirmDelete") })) {
       await deleteLoanRepaymentAction(id);
-      await onRefresh();
     }
   };
 
@@ -109,7 +105,7 @@ export function MoneyBorrowedTab({ loans, repayments, onRefresh }: MoneyBorrowed
                   <h3 className={styles.cardTitle}>{loan.name}</h3>
                   <span className={styles.cardSubtitle}>
                     {loan.lender}
-                    {loan.date_borrowed && ` • ${new Date(loan.date_borrowed).toLocaleDateString()}`}
+                    {loan.date_borrowed && ` • ${new Date(loan.date_borrowed).toLocaleDateString(locale)}`}
                   </span>
                 </div>
                 <div style={{ display: "flex", gap: "0.25rem" }}>
@@ -142,7 +138,7 @@ export function MoneyBorrowedTab({ loans, repayments, onRefresh }: MoneyBorrowed
                 <ul style={{ margin: "0.5rem 0 0", paddingLeft: "1.25rem", fontSize: "0.85rem" }}>
                   {loanRepayments.map((r) => (
                     <li key={r.id} style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem" }}>
-                      <span>{new Date(r.repayment_date).toLocaleDateString()}</span>
+                      <span>{new Date(r.repayment_date).toLocaleDateString(locale)}</span>
                       <span>€{parseFloat(r.amount).toFixed(2)}</span>
                       <button
                         className={styles.deleteBtn}

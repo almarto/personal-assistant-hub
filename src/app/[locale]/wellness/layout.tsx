@@ -1,10 +1,9 @@
 import { Archivo, Instrument_Serif } from "next/font/google";
-import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
 import { redirect } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
 import { getFamilyIdForUser } from "@/lib/services/wellness/families";
+import { getSession } from "@/lib/session";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 import { SectionSubNav } from "@/systemUI/components/SectionSubNav/SectionSubNav";
 
@@ -28,7 +27,7 @@ export default async function WellnessLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
 
   if (!session) {
     redirect({

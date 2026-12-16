@@ -1,12 +1,11 @@
 import { Plus } from "lucide-react";
-import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
 import { BabyAgeBadge } from "@/components/BabyAgeBadge";
 import { DateDisplay } from "@/components/DateDisplay";
 import { Link } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
 import { getBabies } from "@/lib/services/babies";
+import { getSession } from "@/lib/session";
 import { Button } from "@/systemUI/components/Button/Button";
 import { Card } from "@/systemUI/components/Card/Card";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
@@ -14,9 +13,7 @@ import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 import styles from "./page.module.css";
 
 export default async function BabyTrackerPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   const t = await getTranslations("HomePage");
 

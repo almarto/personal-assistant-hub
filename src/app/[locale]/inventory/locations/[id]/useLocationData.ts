@@ -2,6 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 
 import { InventoryItem, InventoryLocation, LocationBreadcrumb } from "@/lib/types/inventory";
 
+async function loadInto<T>(url: string, store: (data: T) => void) {
+  const response = await fetch(url);
+  if (response.ok) store(await response.json());
+}
+
 export function useLocationData(id: string) {
   const [subLocations, setSubLocations] = useState<InventoryLocation[]>([]);
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -11,17 +16,11 @@ export function useLocationData(id: string) {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      // 1. Fetch sub-locations
-      const locRes = await fetch(`/api/inventory/locations?parentId=${id}`);
-      if (locRes.ok) setSubLocations(await locRes.json());
-
-      // 2. Fetch items
-      const itemRes = await fetch(`/api/inventory/items?locationId=${id}`);
-      if (itemRes.ok) setItems(await itemRes.json());
-
-      // 3. Fetch path for breadcrumbs
-      const pathRes = await fetch(`/api/inventory/locations/${id}/path`);
-      if (pathRes.ok) setPath(await pathRes.json());
+      await Promise.all([
+        loadInto(`/api/inventory/locations?parentId=${id}`, setSubLocations),
+        loadInto(`/api/inventory/items?locationId=${id}`, setItems),
+        loadInto(`/api/inventory/locations/${id}/path`, setPath),
+      ]);
     } catch (err) {
       console.error(err);
     } finally {

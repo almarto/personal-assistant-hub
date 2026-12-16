@@ -1,9 +1,8 @@
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { redirect } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
 import { getBaby } from "@/lib/services/babies";
+import { getSession } from "@/lib/session";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 
 import EditBabyForm from "./EditBabyForm";
@@ -14,9 +13,7 @@ export default async function EditBabyPage({
   params: Promise<{ id: string; locale: string }>;
 }) {
   const { id, locale } = await params;
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (!session) {
     return redirect({

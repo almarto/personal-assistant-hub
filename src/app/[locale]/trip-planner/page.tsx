@@ -1,9 +1,8 @@
-import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
 import { Link } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
 import { getTrips } from "@/lib/services/trips";
+import { getSession } from "@/lib/session";
 import { isAdmin } from "@/lib/types/roles";
 import { TripListItem } from "@/lib/types/trips";
 import { formatTripDate } from "@/lib/utils/format-date";
@@ -49,7 +48,7 @@ function TripGrid({ trips, t }: { trips: TripListItem[]; t: Translate }) {
 
 export default async function TripPlannerPage() {
   const t = await getTranslations("TripPlanner");
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   const admin = isAdmin(session?.user.role);
   const trips = await getTrips(session!.user.id, admin);
 

@@ -1,10 +1,9 @@
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { getCommuteConfigDetailAction } from "@/app/actions/commute";
 import { redirect } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 
 import { CommuteConfigClient } from "../CommuteConfigClient";
@@ -15,7 +14,7 @@ export default async function EditCommuteConfigPage({
 }: {
   params: Promise<{ locale: string; id: string }>;
 }) {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   const { locale, id } = await params;
 
   if (!session) {

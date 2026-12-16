@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { client, connect } = vi.hoisted(() => {
+const { client, connect, listeners } = vi.hoisted(() => {
   const client = { query: vi.fn(), release: vi.fn() };
-  return { client, connect: vi.fn() };
+  const listeners = new Map<string, (error: Error) => void>();
+  return { client, connect: vi.fn(), listeners };
 });
 vi.mock("pg", () => ({
   Pool: class {
     connect = connect;
+    on = (event: string, listener: (error: Error) => void) =>
+      listeners.set(event, listener);
   },
 }));
 
@@ -43,5 +46,20 @@ describe("withTransaction", () => {
 
     expect(statements()).toEqual(["BEGIN", "ROLLBACK"]);
     expect(client.release).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("pool", () => {
+  it("logs a failed idle connection instead of crashing", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = new Error("terminated");
+
+    listeners.get("error")?.(error);
+
+    expect(log).toHaveBeenCalledWith(
+      "Idle database connection failed:",
+      error
+    );
+    log.mockRestore();
   });
 });

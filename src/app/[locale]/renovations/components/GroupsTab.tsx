@@ -1,7 +1,7 @@
 "use client";
 
 import { Edit2, Plus, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { createGroupAction, deleteGroupAction, updateGroupAction } from "@/app/actions/renovations";
@@ -13,11 +13,11 @@ import styles from "../page.module.css";
 
 interface GroupsTabProps {
   groups: RenovationGroup[];
-  onRefresh: () => Promise<void>;
 }
 
-export function GroupsTab({ groups, onRefresh }: GroupsTabProps) {
+export function GroupsTab({ groups }: GroupsTabProps) {
   const t = useTranslations("Renovations");
+  const locale = useLocale();
   const confirmDanger = useDangerConfirm();
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [editingGroup, setEditingGroup] = useState<RenovationGroup | null>(null);
@@ -49,13 +49,11 @@ export function GroupsTab({ groups, onRefresh }: GroupsTabProps) {
     }
     setShowGroupModal(false);
     setEditingGroup(null);
-    await onRefresh();
   };
 
   const handleDeleteGroup = async (id: string) => {
     if (await confirmDanger({ title: t("confirmDelete") })) {
       await deleteGroupAction(id);
-      await onRefresh();
     }
   };
 
@@ -80,8 +78,8 @@ export function GroupsTab({ groups, onRefresh }: GroupsTabProps) {
                   )}
                   {(g.start_date || g.end_date) && (
                     <span className={styles.cardSubtitle}>
-                      {g.start_date ? new Date(g.start_date).toLocaleDateString() : "..."}
-                      {g.end_date && ` - ${new Date(g.end_date).toLocaleDateString()}`}
+                      {g.start_date ? new Date(g.start_date).toLocaleDateString(locale) : "..."}
+                      {g.end_date && ` - ${new Date(g.end_date).toLocaleDateString(locale)}`}
                     </span>
                   )}
                 </div>

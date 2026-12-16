@@ -1,14 +1,13 @@
 import { ArrowLeft, Plus,Settings } from "lucide-react";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { DateDisplay } from "@/components/DateDisplay";
 import ShareBabyButton from "@/components/ShareBabyButton";
 import { Link, redirect } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
 import { getBaby } from "@/lib/services/babies";
 import { getFoodEntries } from "@/lib/services/foods";
+import { getSession } from "@/lib/session";
 import { Button } from "@/systemUI/components/Button/Button";
 import { Card } from "@/systemUI/components/Card/Card";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
@@ -22,9 +21,7 @@ export default async function BabyPage({
   params: Promise<{ id: string; locale: string }>;
 }) {
   const { id, locale } = await params;
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   if (!session) {
     return redirect({

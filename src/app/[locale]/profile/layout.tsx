@@ -1,7 +1,6 @@
-import { headers } from "next/headers";
 
 import { redirect } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 
 export default async function ProfileLayout({
@@ -11,9 +10,7 @@ export default async function ProfileLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   const { locale } = await params;
 

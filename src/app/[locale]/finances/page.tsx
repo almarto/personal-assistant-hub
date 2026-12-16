@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
 import {
@@ -7,12 +6,12 @@ import {
   startConnectionAction,
 } from "@/app/actions/finances";
 import { Link, redirect } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
 import { createBankingClient } from "@/lib/services/finances/client";
 import { getEnableBankingConfig } from "@/lib/services/finances/config";
 import type { BankCardData } from "@/lib/services/finances/overview";
 import { getFinancesOverview } from "@/lib/services/finances/overview";
 import type { Aspsp } from "@/lib/services/finances/types";
+import { getSession } from "@/lib/session";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 
 import { AddBankDialog } from "./components/AddBankDialog";
@@ -86,7 +85,7 @@ export default async function FinancesPage({
   const { locale } = await params;
   const { add, error } = await searchParams;
 
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   if (!session) {
     return redirect({
       href: { pathname: "/auth/signin", query: { callbackUrl: "/finances" } },

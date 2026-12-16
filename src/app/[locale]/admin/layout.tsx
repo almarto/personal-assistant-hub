@@ -1,8 +1,7 @@
-import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 
 import { redirect } from "@/i18n/routing";
-import { auth } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { hasRole, Role } from "@/lib/types/roles";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
 import { SectionSubNav } from "@/systemUI/components/SectionSubNav/SectionSubNav";
@@ -14,9 +13,7 @@ export default async function AdminLayout({
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   const { locale } = await params;
 

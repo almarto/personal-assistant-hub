@@ -4,7 +4,7 @@ import { requireFamilyMembership } from "@/lib/auth-guards";
 import { formatDateStr, parseDateStr, weekdayForDate } from "@/lib/services/wellness/date";
 import {
   getExerciseDayForUser,
-  getLastSetLog,
+  getLastSetsByExercise,
   getSessionLogForDate,
 } from "@/lib/services/wellness/training";
 import type { SetLogEntry } from "@/lib/types/wellness";
@@ -32,13 +32,13 @@ export default async function TrainingPage({
     );
   }
 
-  const lastSetsByExercise: Record<string, SetLogEntry[]> = {};
-  for (const ex of day.exercises) {
-    const last = await getLastSetLog(userId, ex.id);
-    lastSetsByExercise[ex.id] = last?.sets ?? [];
-  }
-
-  const existingLog = await getSessionLogForDate(userId, day.exercise_day_id, date);
+  const [lastSetsByExercise, existingLog] = await Promise.all([
+    getLastSetsByExercise(
+      userId,
+      day.exercises.map((ex) => ex.id)
+    ),
+    getSessionLogForDate(userId, day.exercise_day_id, date),
+  ]);
   const existingSetsByExercise: Record<string, SetLogEntry[]> = {};
   if (existingLog) {
     for (const s of existingLog.sets) {

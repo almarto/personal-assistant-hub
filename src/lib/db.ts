@@ -8,6 +8,12 @@ export const pool = new Pool({
       : undefined,
 });
 
+// The pool replaces a connection the server dropped while it sat idle, but
+// without a listener the error event would crash the process.
+pool.on("error", (error) => {
+  console.error("Idle database connection failed:", error);
+});
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const query = (text: string, params?: any[]) => pool.query(text, params);
 
