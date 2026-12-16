@@ -1,5 +1,7 @@
 export type BankingError =
   | { kind: "http"; status: number; message: string }
+  /** The bank does not give movements from that far back. */
+  | { kind: "period_not_allowed"; message: string }
   | { kind: "network"; message: string };
 
 export type Result<T> =

@@ -5,6 +5,7 @@ import { routing } from "@/i18n/routing";
 import { emailService } from "@/lib/services/email";
 import { createBankingClient } from "@/lib/services/finances/client";
 import { getEnableBankingConfig } from "@/lib/services/finances/config";
+import { sendConsentReminders } from "@/lib/services/finances/consent-reminders";
 import { syncAllConnections } from "@/lib/services/finances/sync-all";
 
 export const maxDuration = 300;
@@ -24,20 +25,33 @@ function isAuthorized(request: Request): boolean {
   return timingSafeEqual(sha256(header), sha256(`Bearer ${secret}`));
 }
 
+/** A failure here must not stop the sync. */
+async function remind(financesUrl: string, now: Date): Promise<number> {
+  try {
+    return await sendConsentReminders({ emailService, financesUrl, now });
+  } catch (error) {
+    console.error("Sending consent reminders failed:", error);
+    return 0;
+  }
+}
+
 export async function GET(request: Request) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const origin = process.env.BETTER_AUTH_URL ?? new URL(request.url).origin;
+  const financesUrl = `${origin}/${routing.defaultLocale}/finances`;
+  const now = new Date();
+  const reminded = await remind(financesUrl, now);
   try {
     const result = await syncAllConnections({
       client: createBankingClient(getEnableBankingConfig()),
       emailService,
-      financesUrl: `${origin}/${routing.defaultLocale}/finances`,
-      now: new Date(),
+      financesUrl,
+      now,
     });
-    return NextResponse.json(result);
+    return NextResponse.json({ ...result, reminded });
   } catch (error) {
     console.error("Scheduled bank sync failed:", error);
     return NextResponse.json({ error: "Sync failed" }, { status: 500 });

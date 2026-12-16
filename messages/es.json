@@ -687,6 +687,7 @@
       "invalid_request": "El banco devolvió una respuesta incompleta. Inténtalo de nuevo.",
       "start_failed": "No se pudo iniciar la conexión. Inténtalo más tarde.",
       "retry_failed": "No se pudo reintentar la conexión. Inténtalo más tarde.",
+      "reauthorize_failed": "No se pudo iniciar la reautorización. Inténtalo más tarde.",
       "discard_failed": "No se pudo descartar la conexión pendiente.",
       "generic": "Algo falló en la conexión con el banco. Inténtalo de nuevo."
     },
@@ -699,6 +700,8 @@
       "accountsHeading": "Cuentas · {count}",
       "previousAccounts": "Cuentas anteriores",
       "nextAccounts": "Cuentas siguientes",
+      "reauthorize": "Reautorizar",
+      "noAccess": "Sin acceso desde la última autorización",
       "allAccounts": "Todas las cuentas",
       "allAccountsNote": "Cuentas y tarjetas combinadas",
       "noBalance": "Sin saldo todavía",

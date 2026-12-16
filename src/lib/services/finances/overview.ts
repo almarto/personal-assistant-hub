@@ -42,7 +42,9 @@ export function toBankCard(
   balances: Map<string, AccountBalance[]>,
   now: Date
 ): BankCardData {
-  const shown = accounts
+  // Accounts outside the bank session only have an outdated balance.
+  const connected = accounts.filter((account) => account.uid !== null);
+  const shown = connected
     .map((account) => pickDisplayBalance(balances.get(account.id) ?? []))
     .filter((balance): balance is AccountBalance => balance !== null);
   return {
@@ -54,7 +56,7 @@ export function toBankCard(
     consent: consentStatus(connection.validUntil, now),
     validUntil: connection.validUntil,
     totals: sumAmounts(shown),
-    accountCount: accounts.length,
+    accountCount: connected.length,
     lastSyncedAt: connection.lastSyncedAt,
     lastSyncError: connection.lastSyncError,
   };

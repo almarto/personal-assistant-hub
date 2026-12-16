@@ -1,3 +1,4 @@
+import type { QueryFunction } from "@/lib/db";
 import { query } from "@/lib/db";
 
 import { isUuid } from "./ids";
@@ -6,7 +7,8 @@ import type { BankAccountInfo } from "./types";
 export interface StoredAccount {
   id: string;
   connectionId: string;
-  uid: string;
+  /** Null when the account is not part of the current bank session. */
+  uid: string | null;
   identificationHash: string | null;
   name: string | null;
   product: string | null;
@@ -17,7 +19,7 @@ export interface StoredAccount {
 interface AccountRow {
   id: string;
   connection_id: string;
-  uid: string;
+  uid: string | null;
   identification_hash: string | null;
   name: string | null;
   product: string | null;
@@ -44,7 +46,8 @@ function toStoredAccount(row: AccountRow): StoredAccount {
 
 export async function upsertAccounts(
   connectionId: string,
-  accounts: BankAccountInfo[]
+  accounts: BankAccountInfo[],
+  runQuery: QueryFunction = query
 ): Promise<StoredAccount[]> {
   if (accounts.length === 0) return [];
 
@@ -68,7 +71,7 @@ export async function upsertAccounts(
     return `(${params.join(", ")})`;
   });
 
-  const result = await query(
+  const result = await runQuery(
     `INSERT INTO bank_accounts
        (connection_id, uid, identification_hash, name, product, iban_last4, currency, raw)
      VALUES ${placeholders.join(", ")}
@@ -83,6 +86,35 @@ export async function upsertAccounts(
     values
   );
   return (result.rows as AccountRow[]).map(toStoredAccount);
+}
+
+/** Not scoped to a user: the caller must already own the connection. */
+export async function listStoredAccounts(
+  connectionId: string,
+  runQuery: QueryFunction = query
+): Promise<StoredAccount[]> {
+  const result = await runQuery(
+    `SELECT ${ACCOUNT_COLUMNS} FROM bank_accounts
+     WHERE connection_id = $1
+     ORDER BY created_at, id`,
+    [connectionId]
+  );
+  return (result.rows as AccountRow[]).map(toStoredAccount);
+}
+
+/** Sets the uid of each account id; null removes its access. */
+export async function assignAccountUids(
+  connectionId: string,
+  uids: Map<string, string | null>,
+  runQuery: QueryFunction = query
+): Promise<void> {
+  await runQuery(
+    `UPDATE bank_accounts a
+     SET uid = session.uid
+     FROM unnest($2::uuid[], $3::text[]) AS session(id, uid)
+     WHERE a.id = session.id AND a.connection_id = $1`,
+    [connectionId, [...uids.keys()], [...uids.values()]]
+  );
 }
 
 export async function listAccountsForConnection(

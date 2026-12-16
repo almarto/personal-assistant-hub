@@ -335,6 +335,22 @@ describe("createBankingClient", () => {
     expect(result.error.message).not.toContain("Bearer");
   });
 
+  it("tells apart a period that the bank does not allow", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ error: "WRONG_TRANSACTIONS_PERIOD" }, 422)
+    );
+
+    const result = await client.getTransactions("u1", {
+      dateFrom: "2026-01-01",
+      status: "BOOK",
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { kind: "period_not_allowed" },
+    });
+  });
+
   it("revokes a session with DELETE /sessions/{id}", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ message: "OK" }));
 
