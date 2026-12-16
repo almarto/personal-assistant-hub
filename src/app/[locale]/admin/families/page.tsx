@@ -1,17 +1,12 @@
-import { headers } from "next/headers";
-
-import { auth } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth-guards";
+import { listUsers } from "@/lib/services/users";
 import { getFamilyWithMembers, listFamilies } from "@/lib/services/wellness/families";
 
 import FamiliesClient from "./FamiliesClient";
 
 export default async function AdminFamiliesPage() {
-  const sessionHeaders = await headers();
-  const usersData = await auth.api.listUsers({
-    headers: sessionHeaders,
-    query: { limit: 100 },
-  });
-  const allUsers = (usersData?.users ?? []).map((u) => ({
+  await requireAdmin();
+  const allUsers = (await listUsers()).map((u) => ({
     id: u.id,
     name: u.name,
     email: u.email,
