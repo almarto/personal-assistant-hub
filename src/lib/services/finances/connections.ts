@@ -7,6 +7,7 @@ import type { PsuType } from "./types";
 
 const MIN_SYNC_INTERVAL_MS = 60 * 60 * 1000;
 const FAILURES_BEFORE_NOTICE = 2;
+const CONSENT_REMINDER_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface BankConnectionBase {
   id: string;
@@ -43,6 +44,10 @@ interface BankConnectionRow {
 const CONNECTION_COLUMNS = `id, aspsp_name, aspsp_country, aspsp_logo, psu_type, status, state,
   session_id, valid_until, last_synced_at, last_sync_error, created_at`;
 
+function newState(): string {
+  return randomBytes(24).toString("hex");
+}
+
 export interface CreatePendingConnectionParams {
   userId: string;
   aspspName: string;
@@ -54,7 +59,7 @@ export interface CreatePendingConnectionParams {
 export async function createPendingConnection(
   params: CreatePendingConnectionParams
 ): Promise<{ id: string; state: string }> {
-  const state = randomBytes(24).toString("hex");
+  const state = newState();
   const result = await query(
     `INSERT INTO bank_connections (user_id, aspsp_name, aspsp_country, aspsp_logo, psu_type, state)
      VALUES ($1, $2, $3, $4, $5, $6)
@@ -71,6 +76,25 @@ export async function createPendingConnection(
   return { id: (result.rows[0] as { id: string }).id, state };
 }
 
+/**
+ * Prepares an active connection for a new bank authorization. Its current
+ * session stays in use until the callback replaces it.
+ */
+export async function setReauthorizationState(
+  userId: string,
+  connectionId: string
+): Promise<string | null> {
+  if (!isUuid(connectionId)) return null;
+  const state = newState();
+  const result = await query(
+    `UPDATE bank_connections
+     SET state = $3
+     WHERE user_id = $1 AND id = $2 AND status = 'active' AND discarded_at IS NULL`,
+    [userId, connectionId, state]
+  );
+  return result.rowCount === 1 ? state : null;
+}
+
 export interface ActivateConnectionParams {
   userId: string;
   state: string;
@@ -78,15 +102,17 @@ export interface ActivateConnectionParams {
   validUntil: string;
 }
 
-// Ownership and one-time use are both enforced in the WHERE clause: only a
-// pending row of this user with this state is activated, and its state is cleared.
+// Ownership and one-time use are both enforced in the WHERE clause: only a row
+// of this user with this state gets the session, and its state is cleared. The
+// row is pending on a first connection and active on a re-authorization.
 export async function activateConnectionByState(
   params: ActivateConnectionParams
 ): Promise<{ id: string } | null> {
   const result = await query(
     `UPDATE bank_connections
-     SET status = 'active', state = NULL, session_id = $3, valid_until = $4
-     WHERE state = $1 AND user_id = $2 AND status = 'pending'
+     SET status = 'active', state = NULL, session_id = $3, valid_until = $4,
+         consent_reminder_sent_at = NULL
+     WHERE state = $1 AND user_id = $2 AND discarded_at IS NULL
      RETURNING id`,
     [params.state, params.userId, params.sessionId, params.validUntil]
   );
@@ -261,6 +287,54 @@ export async function markSyncFailureNotified(
 ): Promise<void> {
   await query(
     `UPDATE bank_connections SET sync_failure_notified_at = $2 WHERE id = $1`,
+    [connectionId, at]
+  );
+}
+
+export interface ConsentReminder {
+  id: string;
+  aspspName: string;
+  userEmail: string;
+  validUntil: Date;
+}
+
+interface ConsentReminderRow {
+  id: string;
+  aspsp_name: string;
+  user_email: string;
+  valid_until: Date;
+}
+
+/**
+ * Every user's connections whose consent ends within 7 days, or already ended,
+ * and whose owner has not been told. For the scheduled job only.
+ */
+export async function listConsentRemindersDue(
+  now: Date
+): Promise<ConsentReminder[]> {
+  const result = await query(
+    `SELECT c.id, c.aspsp_name, c.valid_until, u.email AS user_email
+     FROM bank_connections c
+     JOIN "user" u ON u.id = c.user_id
+     WHERE c.status = 'active' AND c.discarded_at IS NULL
+       AND c.valid_until <= $1 AND c.consent_reminder_sent_at IS NULL
+     ORDER BY c.valid_until`,
+    [new Date(now.getTime() + CONSENT_REMINDER_MS)]
+  );
+  return (result.rows as ConsentReminderRow[]).map((row) => ({
+    id: row.id,
+    aspspName: row.aspsp_name,
+    userEmail: row.user_email,
+    validUntil: row.valid_until,
+  }));
+}
+
+export async function markConsentReminderSent(
+  connectionId: string,
+  at: Date
+): Promise<void> {
+  await query(
+    `UPDATE bank_connections SET consent_reminder_sent_at = $2 WHERE id = $1`,
     [connectionId, at]
   );
 }

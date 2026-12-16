@@ -16,8 +16,11 @@ import {
   isSyncFailureNoticeDue,
   listConnectionsForUser,
   listConnectionsToSync,
+  listConsentRemindersDue,
+  markConsentReminderSent,
   markSyncFailureNotified,
   recordSyncResult,
+  setReauthorizationState,
 } from "./connections";
 
 const queryMock = vi.mocked(query);
@@ -96,7 +99,7 @@ describe("activateConnectionByState", () => {
     validUntil: "2027-02-06T00:00:00Z",
   };
 
-  it("returns the id when exactly one pending row of that user matched", async () => {
+  it("returns the id when exactly one row of that user matched", async () => {
     queryMock.mockResolvedValue({
       rowCount: 1,
       rows: [{ id: "c-1" }],
@@ -109,8 +112,10 @@ describe("activateConnectionByState", () => {
     const [sql, values] = queryMock.mock.calls[0];
     expect(sql).toContain("state = $");
     expect(sql).toContain("user_id = $");
-    expect(sql).toContain("status = 'pending'");
-    expect(sql).not.toContain("accounts");
+    expect(sql).toContain("discarded_at IS NULL");
+    // Active rows match too: that is how a bank is re-authorized.
+    expect(sql).not.toContain("status = 'pending'");
+    expect(sql).toContain("consent_reminder_sent_at = NULL");
     expect(values).toContain("state-1");
     expect(values).toContain("u-1");
   });
@@ -119,6 +124,76 @@ describe("activateConnectionByState", () => {
     queryMock.mockResolvedValue({ rowCount: 0, rows: [] } as never);
 
     await expect(activateConnectionByState(params)).resolves.toBeNull();
+  });
+});
+
+describe("setReauthorizationState", () => {
+  beforeEach(() => queryMock.mockReset());
+
+  it("stores a new random state on an active row of that user only", async () => {
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [] } as never);
+
+    const state = await setReauthorizationState("u-1", CONNECTION_ID);
+
+    expect(state).toMatch(/^[0-9a-f]{48}$/);
+    const [sql, values] = queryMock.mock.calls[0];
+    expect(sql).toMatch(/user_id = \$/);
+    expect(sql).toContain("status = 'active'");
+    expect(sql).not.toContain("session_id");
+    expect(values).toEqual(["u-1", CONNECTION_ID, state]);
+  });
+
+  it("returns null when nothing matched or the id is not a UUID", async () => {
+    queryMock.mockResolvedValue({ rowCount: 0, rows: [] } as never);
+
+    await expect(
+      setReauthorizationState("u-1", CONNECTION_ID)
+    ).resolves.toBeNull();
+    await expect(setReauthorizationState("u-1", "nope")).resolves.toBeNull();
+    expect(queryMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("consent reminders", () => {
+  beforeEach(() => queryMock.mockReset());
+
+  it("lists active connections within 7 days of expiry and not reminded yet", async () => {
+    const validUntil = new Date("2026-12-20T00:00:00Z");
+    queryMock.mockResolvedValue({
+      rows: [
+        {
+          id: "c-1",
+          aspsp_name: "BBVA",
+          user_email: "ana@example.com",
+          valid_until: validUntil,
+        },
+      ],
+    } as never);
+
+    const due = await listConsentRemindersDue(new Date("2026-12-15T06:00:00Z"));
+
+    const [sql, values] = queryMock.mock.calls[0];
+    expect(sql).toContain("status = 'active'");
+    expect(sql).toContain("discarded_at IS NULL");
+    expect(sql).toContain("consent_reminder_sent_at IS NULL");
+    expect(values).toEqual([new Date("2026-12-22T06:00:00Z")]);
+    expect(due).toEqual([
+      {
+        id: "c-1",
+        aspspName: "BBVA",
+        userEmail: "ana@example.com",
+        validUntil,
+      },
+    ]);
+  });
+
+  it("stores when the reminder was sent", async () => {
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [] } as never);
+    const at = new Date("2026-12-15T06:00:00Z");
+
+    await markConsentReminderSent("c-1", at);
+
+    expect(queryMock.mock.calls[0][1]).toEqual(["c-1", at]);
   });
 });
 

@@ -13,20 +13,20 @@ vi.mock("@/lib/services/finances/connections", () => ({
   activateConnectionByState: vi.fn(),
   recordSyncResult: vi.fn(),
 }));
-vi.mock("@/lib/services/finances/accounts", () => ({
-  upsertAccounts: vi.fn(),
+vi.mock("@/lib/services/finances/session-accounts", () => ({
+  storeSessionAccounts: vi.fn(),
 }));
 vi.mock("@/lib/services/finances/sync", () => ({
   syncConnection: vi.fn(),
 }));
 
 import { requireFinances } from "@/lib/auth-guards";
-import { upsertAccounts } from "@/lib/services/finances/accounts";
 import { createBankingClient } from "@/lib/services/finances/client";
 import {
   activateConnectionByState,
   recordSyncResult,
 } from "@/lib/services/finances/connections";
+import { storeSessionAccounts } from "@/lib/services/finances/session-accounts";
 import { syncConnection } from "@/lib/services/finances/sync";
 
 import { GET } from "./route";
@@ -34,7 +34,7 @@ import { GET } from "./route";
 const requireFinancesMock = vi.mocked(requireFinances);
 const createBankingClientMock = vi.mocked(createBankingClient);
 const activateMock = vi.mocked(activateConnectionByState);
-const upsertMock = vi.mocked(upsertAccounts);
+const storeMock = vi.mocked(storeSessionAccounts);
 const syncMock = vi.mocked(syncConnection);
 const createSessionMock = vi.fn();
 
@@ -90,7 +90,7 @@ describe("GET /api/finances/callback", () => {
   it("stores the session and accounts, imports movements and opens the bank", async () => {
     createSessionMock.mockResolvedValue({ ok: true, value: SESSION });
     activateMock.mockResolvedValue({ id: "c-1" });
-    upsertMock.mockResolvedValue(STORED_ACCOUNTS);
+    storeMock.mockResolvedValue(STORED_ACCOUNTS);
     syncMock.mockResolvedValue({ ok: true, insertedBooked: 3 });
 
     const response = await callback("code=abc&state=state-1");
@@ -103,7 +103,7 @@ describe("GET /api/finances/callback", () => {
       sessionId: "s-1",
       validUntil: "2027-02-06T00:00:00Z",
     });
-    expect(upsertMock).toHaveBeenCalledWith("c-1", [ACCOUNT]);
+    expect(storeMock).toHaveBeenCalledWith("c-1", [ACCOUNT]);
     expect(syncMock).toHaveBeenCalledWith(
       expect.objectContaining({
         connectionId: "c-1",
@@ -115,7 +115,7 @@ describe("GET /api/finances/callback", () => {
   it("still opens the bank when the initial import fails", async () => {
     createSessionMock.mockResolvedValue({ ok: true, value: SESSION });
     activateMock.mockResolvedValue({ id: "c-1" });
-    upsertMock.mockResolvedValue(STORED_ACCOUNTS);
+    storeMock.mockResolvedValue(STORED_ACCOUNTS);
     syncMock.mockResolvedValue({
       ok: false,
       insertedBooked: 0,
@@ -130,7 +130,7 @@ describe("GET /api/finances/callback", () => {
   it("still opens the bank when storing the import throws", async () => {
     createSessionMock.mockResolvedValue({ ok: true, value: SESSION });
     activateMock.mockResolvedValue({ id: "c-1" });
-    upsertMock.mockRejectedValue(new Error("db down"));
+    storeMock.mockRejectedValue(new Error("db down"));
 
     const response = await callback("code=abc&state=state-1");
 
@@ -177,7 +177,7 @@ describe("GET /api/finances/callback", () => {
     const response = await callback("code=abc&state=forged");
 
     expect(location(response)).toBe("/es/finances?error=invalid_state");
-    expect(upsertMock).not.toHaveBeenCalled();
+    expect(storeMock).not.toHaveBeenCalled();
   });
 
   it("sends users without access to the home page", async () => {

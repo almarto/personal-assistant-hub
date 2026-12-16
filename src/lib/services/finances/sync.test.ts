@@ -316,4 +316,20 @@ describe("syncConnection", () => {
       error: result.error,
     });
   });
+
+  it("skips accounts that are not in the bank session", async () => {
+    const getBalances = vi.fn();
+    const getTransactions = vi.fn();
+
+    const result = await syncConnection({
+      client: { getBalances, getTransactions } as unknown as BankingClient,
+      connectionId: "c-1",
+      accounts: [{ ...account("gone"), uid: null }],
+      now: NOW,
+    });
+
+    expect(result).toEqual({ ok: true, insertedBooked: 0 });
+    expect(getBalances).not.toHaveBeenCalled();
+    expect(getTransactions).not.toHaveBeenCalled();
+  });
 });

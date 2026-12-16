@@ -20,6 +20,8 @@ export interface AccountCardData {
   title: string;
   ibanMasked: string | null;
   balance: AccountBalance | null;
+  /** False when the current bank session does not include the account. */
+  hasAccess: boolean;
 }
 
 export interface TransactionDay {
@@ -96,6 +98,7 @@ export async function getBankDetail(
       title: accountDisplayName(account),
       ibanMasked: maskIban(account.ibanLast4),
       balance: pickDisplayBalance(balances.get(account.id) ?? []),
+      hasAccess: account.uid !== null,
     })),
     allTotals: bank.totals,
     selectedAccountId,

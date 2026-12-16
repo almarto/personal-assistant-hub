@@ -21,6 +21,13 @@ export type SyncResult =
   | { ok: true; insertedBooked: number }
   | { ok: false; insertedBooked: number; error: string };
 
+/** An account that the current bank session can read. */
+type ConnectedAccount = StoredAccount & { uid: string };
+
+function isConnected(account: StoredAccount): account is ConnectedAccount {
+  return account.uid !== null;
+}
+
 interface AccountSyncOutcome {
   insertedBooked: number;
   errors: string[];
@@ -54,7 +61,7 @@ function isBooked(tx: BankTransactionRecord): boolean {
 
 async function syncAccount(
   client: BankingClient,
-  account: StoredAccount,
+  account: ConnectedAccount,
   now: Date
 ): Promise<AccountSyncOutcome> {
   const errors: string[] = [];
@@ -121,7 +128,8 @@ async function syncAccount(
 
 /**
  * Fetches balances and movements for each account, one at a time to be
- * gentle with rate limits. A failing account does not stop the others.
+ * gentle with rate limits. A failing account does not stop the others, and
+ * accounts outside the current bank session are skipped.
  */
 export async function syncConnection(params: {
   client: BankingClient;
@@ -133,7 +141,7 @@ export async function syncConnection(params: {
   const errors: string[] = [];
   let insertedBooked = 0;
 
-  for (const account of accounts) {
+  for (const account of accounts.filter(isConnected)) {
     const label = accountDisplayName(account);
     try {
       const outcome = await syncAccount(client, account, now);

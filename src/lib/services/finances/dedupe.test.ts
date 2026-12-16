@@ -18,19 +18,20 @@ const BASE: BankTransactionRecord = {
 };
 
 describe("transactionDedupeKey", () => {
-  it("uses the transaction id over the entry reference", () => {
+  // transaction_id can change between requests; entry_reference cannot.
+  it("uses the entry reference over the transaction id", () => {
     expect(
       transactionDedupeKey({
         ...BASE,
         transactionId: "t-1",
         entryReference: "e-1",
       })
-    ).toBe("id:t-1");
+    ).toBe("ref:e-1");
   });
 
-  it("uses the entry reference when there is no transaction id", () => {
-    expect(transactionDedupeKey({ ...BASE, entryReference: "e-1" })).toBe(
-      "ref:e-1"
+  it("uses the transaction id when there is no entry reference", () => {
+    expect(transactionDedupeKey({ ...BASE, transactionId: "t-1" })).toBe(
+      "id:t-1"
     );
   });
 

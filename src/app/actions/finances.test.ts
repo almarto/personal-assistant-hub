@@ -18,6 +18,7 @@ vi.mock("@/lib/services/finances/connections", () => ({
   deleteConnection: vi.fn(),
   discardConnection: vi.fn(),
   findConnectionForUser: vi.fn(),
+  setReauthorizationState: vi.fn(),
 }));
 
 import { revalidatePath } from "next/cache";
@@ -30,11 +31,13 @@ import {
   deleteConnection,
   discardConnection,
   findConnectionForUser,
+  setReauthorizationState,
 } from "@/lib/services/finances/connections";
 
 import {
   deleteBankDataAction,
   discardConnectionAction,
+  reauthorizeConnectionAction,
   retryConnectionAction,
   startConnectionAction,
 } from "./finances";
@@ -45,6 +48,7 @@ const createPendingMock = vi.mocked(createPendingConnection);
 const discardMock = vi.mocked(discardConnection);
 const deleteMock = vi.mocked(deleteConnection);
 const findMock = vi.mocked(findConnectionForUser);
+const setStateMock = vi.mocked(setReauthorizationState);
 const revalidateMock = vi.mocked(revalidatePath);
 const listAspspsMock = vi.fn();
 const startAuthorizationMock = vi.fn();
@@ -223,6 +227,57 @@ describe("retryConnectionAction", () => {
       })
     );
     expect(discardMock).toHaveBeenCalledWith("u-1", CONNECTION_ID);
+  });
+});
+
+describe("reauthorizeConnectionAction", () => {
+  const reauthorize = () =>
+    reauthorizeConnectionAction(form({ connectionId: CONNECTION_ID }));
+
+  it.each([
+    ["another user's", null],
+    ["a pending", PENDING],
+  ])("returns not found for %s connection", async (_label, connection) => {
+    findMock.mockResolvedValue(connection);
+
+    expect(await reauthorize()).toEqual({
+      success: false,
+      error: "Connection not found",
+    });
+    expect(findMock).toHaveBeenCalledWith("u-1", CONNECTION_ID);
+    expect(setStateMock).not.toHaveBeenCalled();
+    expect(startAuthorizationMock).not.toHaveBeenCalled();
+  });
+
+  it("authorizes the same bank and type on the existing connection", async () => {
+    findMock.mockResolvedValue(ACTIVE);
+    setStateMock.mockResolvedValue("state-2");
+
+    await expect(reauthorize()).rejects.toThrow(
+      "REDIRECT:https://bank.example/auth"
+    );
+
+    expect(setStateMock).toHaveBeenCalledWith("u-1", CONNECTION_ID);
+    expect(startAuthorizationMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        aspsp: { name: "Trade Republic", country: "DE" },
+        psuType: "business",
+        state: "state-2",
+      })
+    );
+    expect(createPendingMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the connection when the authorization cannot start", async () => {
+    findMock.mockResolvedValue(ACTIVE);
+    setStateMock.mockResolvedValue("state-2");
+    startAuthorizationMock.mockResolvedValue({
+      ok: false,
+      error: { kind: "http", status: 400, message: "nope" },
+    });
+
+    expect(await reauthorize()).toEqual({ success: false, error: "nope" });
+    expect(discardMock).not.toHaveBeenCalled();
   });
 });
 

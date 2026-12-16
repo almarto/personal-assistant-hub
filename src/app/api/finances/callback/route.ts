@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 
 import { routing } from "@/i18n/routing";
 import { requireFinances } from "@/lib/auth-guards";
-import { upsertAccounts } from "@/lib/services/finances/accounts";
 import type { BankingClient } from "@/lib/services/finances/client";
 import { createBankingClient } from "@/lib/services/finances/client";
 import { getEnableBankingConfig } from "@/lib/services/finances/config";
@@ -10,6 +9,7 @@ import {
   activateConnectionByState,
   recordSyncResult,
 } from "@/lib/services/finances/connections";
+import { storeSessionAccounts } from "@/lib/services/finances/session-accounts";
 import { syncConnection } from "@/lib/services/finances/sync";
 import type { BankAccountInfo } from "@/lib/services/finances/types";
 
@@ -26,8 +26,8 @@ function redirectToFinances(request: Request, error?: string) {
 
 /**
  * Stores the accounts and imports their movements. A failure here does not
- * undo the connection: the detail page shows the sync error and the user can
- * sync again.
+ * undo the connection: the detail page shows the error, and the scheduled sync
+ * tries again.
  */
 async function importInitialData(
   client: BankingClient,
@@ -35,7 +35,7 @@ async function importInitialData(
   accounts: BankAccountInfo[]
 ): Promise<void> {
   try {
-    const stored = await upsertAccounts(connectionId, accounts);
+    const stored = await storeSessionAccounts(connectionId, accounts);
     const result = await syncConnection({
       client,
       connectionId,

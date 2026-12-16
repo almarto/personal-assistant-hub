@@ -29,6 +29,7 @@ const ERROR_CODES = [
   "invalid_request",
   "start_failed",
   "retry_failed",
+  "reauthorize_failed",
   "discard_failed",
 ] as const;
 

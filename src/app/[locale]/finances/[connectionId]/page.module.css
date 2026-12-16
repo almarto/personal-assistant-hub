@@ -90,6 +90,24 @@
   outline-offset: 2px;
 }
 
+.reauthorizeButton {
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-surface);
+  background: var(--color-primary);
+  border: none;
+  border-radius: var(--border-radius-md);
+  padding: 0 var(--spacing-md);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.reauthorizeButton:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .deleteArea {
   display: flex;
   flex-direction: column;

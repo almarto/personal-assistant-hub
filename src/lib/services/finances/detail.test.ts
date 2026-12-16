@@ -152,9 +152,35 @@ describe("getBankDetail", () => {
           currency: "EUR",
           referenceDate: null,
         },
+        hasAccess: true,
       },
-      { id: "a-2", title: "—", ibanMasked: null, balance: null },
+      {
+        id: "a-2",
+        title: "—",
+        ibanMasked: null,
+        balance: null,
+        hasAccess: true,
+      },
     ]);
+  });
+
+  it("still lists an account that lost access, flagged", async () => {
+    listAccountsMock.mockResolvedValue([
+      ACCOUNTS[0],
+      { ...ACCOUNTS[1], uid: null },
+    ]);
+
+    const detail = await getBankDetail("u-1", "c-1", {
+      accountId: "a-2",
+      month: null,
+      now: NOW,
+    });
+
+    expect(detail?.accounts.map((item) => item.hasAccess)).toEqual([
+      true,
+      false,
+    ]);
+    expect(detail?.selectedAccountId).toBe("a-2");
   });
 
   it("groups booked movements by day, newest first, with day totals, and keeps pending apart", async () => {

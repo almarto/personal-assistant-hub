@@ -125,4 +125,23 @@ describe("getFinancesOverview", () => {
     expect(overview.banks.map((bank) => bank.id)).toEqual(["full", "empty"]);
     expect(overview.banks[1].totals).toEqual([]);
   });
+
+  it("leaves accounts without access out of the total and the count", async () => {
+    listConnectionsMock.mockResolvedValue([active("c")]);
+    listAccountsMock.mockResolvedValue([
+      account("a1", "c"),
+      { ...account("gone", "c"), uid: null },
+    ]);
+    latestBalancesMock.mockResolvedValue(
+      new Map([
+        ["a1", [balance("CLBD", "10.00")]],
+        ["gone", [balance("CLBD", "500.00")]],
+      ])
+    );
+
+    const { banks } = await getFinancesOverview("u-1", NOW);
+
+    expect(banks[0].totals).toEqual([{ amount: "10.00", currency: "EUR" }]);
+    expect(banks[0].accountCount).toBe(1);
+  });
 });
