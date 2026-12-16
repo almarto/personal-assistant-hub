@@ -13,6 +13,7 @@ import type {
 import { TRANSACTION_STATUS } from "./types";
 
 const BASE_URL = "https://api.enablebanking.com";
+const PERIOD_NOT_ALLOWED_CODE = "WRONG_TRANSACTIONS_PERIOD";
 
 export interface StartAuthorizationParams {
   aspsp: { name: string; country: string };
@@ -171,13 +172,12 @@ export function createBankingClient(
 
       if (!response.ok) {
         const text = await response.text();
+        const message = `Enable Banking ${method} ${path} failed (${response.status}): ${text}`;
         return {
           ok: false,
-          error: {
-            kind: "http",
-            status: response.status,
-            message: `Enable Banking ${method} ${path} failed (${response.status}): ${text}`,
-          },
+          error: text.includes(PERIOD_NOT_ALLOWED_CODE)
+            ? { kind: "period_not_allowed", message }
+            : { kind: "http", status: response.status, message },
         };
       }
 

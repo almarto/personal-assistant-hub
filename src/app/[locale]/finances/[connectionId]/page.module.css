@@ -103,6 +103,11 @@
   cursor: pointer;
 }
 
+.reauthorizeButton:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .reauthorizeButton:focus-visible {
   outline: 3px solid var(--color-primary);
   outline-offset: 2px;

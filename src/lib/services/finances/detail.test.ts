@@ -164,6 +164,38 @@ describe("getBankDetail", () => {
     ]);
   });
 
+  it.each([
+    ["healthy", null, "2027-02-06T00:00:00.000Z", ACCOUNTS, false],
+    ["failing to sync", "down", "2027-02-06T00:00:00.000Z", ACCOUNTS, true],
+    ["close to expiry", null, "2026-11-12T00:00:00.000Z", ACCOUNTS, true],
+    [
+      "missing an account",
+      null,
+      "2027-02-06T00:00:00.000Z",
+      [ACCOUNTS[0], { ...ACCOUNTS[1], uid: null }],
+      true,
+    ],
+    ["without accounts", null, "2027-02-06T00:00:00.000Z", [], true],
+  ])(
+    "decides whether a bank %s can be re-authorized",
+    async (_label, lastSyncError, validUntil, accounts, expected) => {
+      findMock.mockResolvedValue({
+        ...CONNECTION,
+        lastSyncError,
+        validUntil,
+      } as BankConnection);
+      listAccountsMock.mockResolvedValue(accounts);
+
+      const detail = await getBankDetail("u-1", "c-1", {
+        accountId: null,
+        month: null,
+        now: NOW,
+      });
+
+      expect(detail?.canReauthorize).toBe(expected);
+    }
+  );
+
   it("still lists an account that lost access, flagged", async () => {
     listAccountsMock.mockResolvedValue([
       ACCOUNTS[0],

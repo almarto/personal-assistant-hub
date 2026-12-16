@@ -1,3 +1,4 @@
+import type { StoredAccount } from "./accounts";
 import { listAccountsForConnection } from "./accounts";
 import { latestBalances } from "./balances";
 import { findConnectionForUser } from "./connections";
@@ -33,12 +34,29 @@ export interface TransactionDay {
 export interface BankDetailData {
   bank: BankCardData;
   accounts: AccountCardData[];
+  canReauthorize: boolean;
   allTotals: MoneyAmount[];
   selectedAccountId: string | null;
   months: string[];
   selectedMonth: string | null;
   pending: StoredTransaction[];
   days: TransactionDay[];
+}
+
+/**
+ * Banks can end a consent early, which shows up as a failed sync. An account
+ * left out of the last authorization only comes back with a new one.
+ */
+function needsAuthorization(
+  bank: BankCardData,
+  accounts: StoredAccount[]
+): boolean {
+  return (
+    bank.consent.kind !== "active" ||
+    bank.lastSyncError !== null ||
+    accounts.length === 0 ||
+    accounts.some((account) => account.uid === null)
+  );
 }
 
 function filingDate(tx: StoredTransaction): string {
@@ -100,6 +118,7 @@ export async function getBankDetail(
       balance: pickDisplayBalance(balances.get(account.id) ?? []),
       hasAccess: account.uid !== null,
     })),
+    canReauthorize: needsAuthorization(bank, accounts),
     allTotals: bank.totals,
     selectedAccountId,
     months,

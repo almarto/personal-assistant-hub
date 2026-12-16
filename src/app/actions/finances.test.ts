@@ -18,6 +18,7 @@ vi.mock("@/lib/services/finances/connections", () => ({
   deleteConnection: vi.fn(),
   discardConnection: vi.fn(),
   findConnectionForUser: vi.fn(),
+  listReplacedSessionIds: vi.fn(),
   setReauthorizationState: vi.fn(),
 }));
 
@@ -31,6 +32,7 @@ import {
   deleteConnection,
   discardConnection,
   findConnectionForUser,
+  listReplacedSessionIds,
   setReauthorizationState,
 } from "@/lib/services/finances/connections";
 
@@ -48,6 +50,7 @@ const createPendingMock = vi.mocked(createPendingConnection);
 const discardMock = vi.mocked(discardConnection);
 const deleteMock = vi.mocked(deleteConnection);
 const findMock = vi.mocked(findConnectionForUser);
+const listReplacedMock = vi.mocked(listReplacedSessionIds);
 const setStateMock = vi.mocked(setReauthorizationState);
 const revalidateMock = vi.mocked(revalidatePath);
 const listAspspsMock = vi.fn();
@@ -100,6 +103,7 @@ beforeEach(() => {
     startAuthorization: startAuthorizationMock,
     deleteSession: deleteSessionMock,
   } as never);
+  listReplacedMock.mockResolvedValue([]);
   createPendingMock.mockResolvedValue({ id: "c-new", state: "state-1" });
   listAspspsMock.mockResolvedValue({
     ok: true,
@@ -346,6 +350,24 @@ describe("deleteBankDataAction", () => {
       deleteMock.mock.invocationCallOrder[0]
     );
     expect(revalidateMock).toHaveBeenCalled();
+  });
+
+  it("also revokes the sessions that re-authorizations replaced", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    findMock.mockResolvedValue(ACTIVE);
+    listReplacedMock.mockResolvedValue(["s-old", "s-0"]);
+    deleteSessionMock.mockResolvedValue({
+      ok: false,
+      error: { kind: "http", status: 404, message: "gone" },
+    });
+    deleteMock.mockResolvedValue(true);
+
+    await deleteBankDataAction(form({ connectionId: CONNECTION_ID }));
+
+    expect(listReplacedMock).toHaveBeenCalledWith("u-1", CONNECTION_ID);
+    expect(deleteSessionMock.mock.calls).toEqual([["s-1"], ["s-old"], ["s-0"]]);
+    expect(deleteMock).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it("still deletes the stored data when revoking the session fails", async () => {

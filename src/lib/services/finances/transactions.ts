@@ -1,3 +1,4 @@
+import type { QueryFunction } from "@/lib/db";
 import { query } from "@/lib/db";
 
 import { transactionDedupeKey } from "./dedupe";
@@ -83,13 +84,39 @@ export async function newestBookedDate(
   );
 }
 
+/**
+ * Keys used to prefer `transactionId`, so older movements can be stored under a
+ * key that the same movement no longer gets. Those are found by reference.
+ */
+async function withoutStoredReferences(
+  accountId: string,
+  txs: BankTransactionRecord[]
+): Promise<BankTransactionRecord[]> {
+  const references = txs.flatMap((tx) => tx.entryReference ?? []);
+  if (references.length === 0) return txs;
+  const result = await query(
+    `SELECT raw->>'entry_reference' AS reference
+     FROM bank_transactions
+     WHERE account_id = $1 AND status = 'booked' AND dedupe_key LIKE 'id:%'
+       AND raw->>'entry_reference' = ANY($2::text[])`,
+    [accountId, references]
+  );
+  const stored = new Set(
+    (result.rows as Array<{ reference: string }>).map((row) => row.reference)
+  );
+  return txs.filter(
+    (tx) => tx.entryReference === null || !stored.has(tx.entryReference)
+  );
+}
+
 /** Inserts new booked movements; ones already stored are skipped. */
 export async function insertBookedTransactions(
   accountId: string,
   txs: BankTransactionRecord[]
 ): Promise<number> {
-  if (txs.length === 0) return 0;
-  const { placeholders, values } = buildValues(accountId, "booked", txs);
+  const newTxs = await withoutStoredReferences(accountId, txs);
+  if (newTxs.length === 0) return 0;
+  const { placeholders, values } = buildValues(accountId, "booked", newTxs);
   const result = await query(
     `INSERT INTO bank_transactions ${INSERT_COLUMNS}
      VALUES ${placeholders}
@@ -102,17 +129,18 @@ export async function insertBookedTransactions(
 /** Replaces the account's pending set atomically (one statement). */
 export async function replacePendingTransactions(
   accountId: string,
-  txs: BankTransactionRecord[]
+  txs: BankTransactionRecord[],
+  runQuery: QueryFunction = query
 ): Promise<void> {
   if (txs.length === 0) {
-    await query(
+    await runQuery(
       `DELETE FROM bank_transactions WHERE account_id = $1 AND status = 'pending'`,
       [accountId]
     );
     return;
   }
   const { placeholders, values } = buildValues(accountId, "pending", txs, 2);
-  await query(
+  await runQuery(
     `WITH removed AS (
        DELETE FROM bank_transactions WHERE account_id = $1 AND status = 'pending'
      )

@@ -12,6 +12,7 @@ import {
   deleteConnection,
   discardConnection,
   findConnectionForUser,
+  listReplacedSessionIds,
   setReauthorizationState,
 } from "@/lib/services/finances/connections";
 import { computeValidUntil } from "@/lib/services/finances/consent";
@@ -243,8 +244,8 @@ export async function discardConnectionAction(
 
 /**
  * Permanently deletes a bank's connection, accounts, balances and movements.
- * An active session is revoked first; if that fails the data is deleted
- * anyway, since the session is never used again and expires on its own.
+ * Its sessions, replaced ones included, are revoked first; if that fails the
+ * data is deleted anyway, since they are never used again and expire.
  */
 export async function deleteBankDataAction(
   formData: FormData
@@ -260,12 +261,18 @@ export async function deleteBankDataAction(
 
     if (connection.status === "active") {
       const client = createBankingClient(getEnableBankingConfig());
-      const revoked = await client.deleteSession(connection.sessionId);
-      if (!revoked.ok) {
-        console.error(
-          "Revoking the bank session failed; deleting the data anyway:",
-          revoked.error.message
-        );
+      const replaced = await listReplacedSessionIds(
+        session.user.id,
+        connection.id
+      );
+      for (const sessionId of [connection.sessionId, ...replaced]) {
+        const revoked = await client.deleteSession(sessionId);
+        if (!revoked.ok) {
+          console.error(
+            "Revoking a bank session failed; deleting the data anyway:",
+            revoked.error.message
+          );
+        }
       }
     }
 

@@ -2,16 +2,13 @@ import { NextResponse } from "next/server";
 
 import { routing } from "@/i18n/routing";
 import { requireFinances } from "@/lib/auth-guards";
+import type { StoredAccount } from "@/lib/services/finances/accounts";
 import type { BankingClient } from "@/lib/services/finances/client";
 import { createBankingClient } from "@/lib/services/finances/client";
 import { getEnableBankingConfig } from "@/lib/services/finances/config";
-import {
-  activateConnectionByState,
-  recordSyncResult,
-} from "@/lib/services/finances/connections";
-import { storeSessionAccounts } from "@/lib/services/finances/session-accounts";
+import { recordSyncResult } from "@/lib/services/finances/connections";
+import { saveBankSession } from "@/lib/services/finances/session-accounts";
 import { syncConnection } from "@/lib/services/finances/sync";
-import type { BankAccountInfo } from "@/lib/services/finances/types";
 
 const FINANCES_PATH = `/${routing.defaultLocale}/finances`;
 
@@ -25,21 +22,19 @@ function redirectToFinances(request: Request, error?: string) {
 }
 
 /**
- * Stores the accounts and imports their movements. A failure here does not
- * undo the connection: the detail page shows the error, and the scheduled sync
- * tries again.
+ * Imports the movements. A failure here does not undo the connection: the
+ * detail page shows the error, and the scheduled sync tries again.
  */
 async function importInitialData(
   client: BankingClient,
   connectionId: string,
-  accounts: BankAccountInfo[]
+  accounts: StoredAccount[]
 ): Promise<void> {
   try {
-    const stored = await storeSessionAccounts(connectionId, accounts);
     const result = await syncConnection({
       client,
       connectionId,
-      accounts: stored,
+      accounts,
       now: new Date(),
     });
     if (!result.ok) {
@@ -53,6 +48,17 @@ async function importInitialData(
     } catch (recordError) {
       console.error("Recording the import failure failed:", recordError);
     }
+  }
+}
+
+/** Ends a session that was not stored, so that it does not stay open unused. */
+async function revokeUnusedSession(
+  client: BankingClient,
+  sessionId: string
+): Promise<void> {
+  const revoked = await client.deleteSession(sessionId);
+  if (!revoked.ok) {
+    console.error("Revoking an unused session failed:", revoked.error.message);
   }
 }
 
@@ -85,20 +91,28 @@ export async function GET(request: Request) {
       return redirectToFinances(request, "session_failed");
     }
 
-    // A wrong state still spends the single-use code, which is harmless because
-    // the session is not stored; the state match is the gate.
-    const connection = await activateConnectionByState({
-      userId,
-      state,
-      sessionId: session.value.sessionId,
-      validUntil: session.value.validUntil,
-    });
-    if (!connection) {
+    const { sessionId, validUntil, accounts } = session.value;
+    let saved: Awaited<ReturnType<typeof saveBankSession>>;
+    try {
+      saved = await saveBankSession({
+        userId,
+        state,
+        sessionId,
+        validUntil,
+        accounts,
+      });
+    } catch (error) {
+      await revokeUnusedSession(client, sessionId);
+      throw error;
+    }
+    // The state match is the gate: without it the session is not stored.
+    if (!saved) {
+      await revokeUnusedSession(client, sessionId);
       return redirectToFinances(request, "invalid_state");
     }
 
-    await importInitialData(client, connection.id, session.value.accounts);
-    return redirectTo(request, `${FINANCES_PATH}/${connection.id}`);
+    await importInitialData(client, saved.connectionId, saved.accounts);
+    return redirectTo(request, `${FINANCES_PATH}/${saved.connectionId}`);
   } catch (error) {
     console.error("Bank callback failed:", error);
     return redirectToFinances(request, "session_failed");

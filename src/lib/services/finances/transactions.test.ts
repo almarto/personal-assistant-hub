@@ -68,12 +68,38 @@ describe("insertBookedTransactions", () => {
       insertBookedTransactions("a-1", [first, second])
     ).resolves.toBe(1);
 
-    const [sql, values] = queryMock.mock.calls[0];
+    const [sql, values] = queryMock.mock.calls[1];
     expect(sql).toContain(
       "ON CONFLICT (account_id, dedupe_key) WHERE status = 'booked' DO NOTHING"
     );
     expect(values).toContain(transactionDedupeKey(first));
     expect(values).toContain(transactionDedupeKey(second));
+  });
+
+  it("skips movements stored under their transaction id", async () => {
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ reference: "e-1" }] } as never)
+      .mockResolvedValueOnce({ rowCount: 1, rows: [] } as never);
+    const stored = tx({ transactionId: "changed", entryReference: "e-1" });
+    const fresh = tx({ transactionId: "t-2", entryReference: "e-2" });
+
+    await expect(
+      insertBookedTransactions("a-1", [stored, fresh])
+    ).resolves.toBe(1);
+
+    expect(queryMock.mock.calls[0][1]).toEqual(["a-1", ["e-1", "e-2"]]);
+    const [, values] = queryMock.mock.calls[1];
+    expect(values).toContain("ref:e-2");
+    expect(values).not.toContain("ref:e-1");
+  });
+
+  it("inserts nothing when every movement is already stored", async () => {
+    queryMock.mockResolvedValue({ rows: [{ reference: "e-1" }] } as never);
+
+    await expect(
+      insertBookedTransactions("a-1", [tx({ entryReference: "e-1" })])
+    ).resolves.toBe(0);
+    expect(queryMock).toHaveBeenCalledTimes(1);
   });
 
   it("makes no query for no transactions", async () => {

@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const transactionQuery = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/db", () => ({
+  withTransaction: vi.fn((run) => run(transactionQuery)),
+}));
+vi.mock("./connections", () => ({ activateConnectionByState: vi.fn() }));
 vi.mock("./accounts", () => ({
   assignAccountUids: vi.fn(),
   listStoredAccounts: vi.fn(),
@@ -13,10 +18,12 @@ import {
   listStoredAccounts,
   upsertAccounts,
 } from "./accounts";
-import { matchSessionUids, storeSessionAccounts } from "./session-accounts";
+import { activateConnectionByState } from "./connections";
+import { matchSessionUids, saveBankSession } from "./session-accounts";
 import { replacePendingTransactions } from "./transactions";
 import type { BankAccountInfo } from "./types";
 
+const activateMock = vi.mocked(activateConnectionByState);
 const assignMock = vi.mocked(assignAccountUids);
 const listMock = vi.mocked(listStoredAccounts);
 const upsertMock = vi.mocked(upsertAccounts);
@@ -26,7 +33,7 @@ function stored(
   id: string,
   uid: string | null,
   identificationHash: string | null,
-  currency = "EUR"
+  currency: string | null = "EUR"
 ): StoredAccount {
   return {
     id,
@@ -43,7 +50,7 @@ function stored(
 function fromBank(
   uid: string,
   identificationHash: string | null,
-  currency = "EUR"
+  currency: string | null = "EUR"
 ): BankAccountInfo {
   return {
     uid,
@@ -98,6 +105,26 @@ describe("matchSessionUids", () => {
     expect(uids.get("usd")).toBe("n-usd");
   });
 
+  it("never gives an account the uid of another currency", () => {
+    const uids = matchSessionUids(
+      [stored("eur", "o-1", "h1", "EUR"), stored("usd", "o-2", "h1", "USD")],
+      [fromBank("n-usd", "h1", "USD")]
+    );
+
+    expect(uids.get("eur")).toBeNull();
+    expect(uids.get("usd")).toBe("n-usd");
+  });
+
+  it("matches by hash alone when a currency is missing, after exact matches", () => {
+    const uids = matchSessionUids(
+      [stored("none", "o-1", "h1", null), stored("usd", "o-2", "h1", "USD")],
+      [fromBank("n-usd", "h1", "USD"), fromBank("n-eur", "h1", "EUR")]
+    );
+
+    expect(uids.get("none")).toBe("n-eur");
+    expect(uids.get("usd")).toBe("n-usd");
+  });
+
   it("falls back to the uid, and never matches two missing hashes", () => {
     const uids = matchSessionUids(
       [stored("a-1", "same", null), stored("a-2", "old-2", null)],
@@ -109,8 +136,18 @@ describe("matchSessionUids", () => {
   });
 });
 
-describe("storeSessionAccounts", () => {
-  beforeEach(() => vi.resetAllMocks());
+describe("saveBankSession", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    activateMock.mockResolvedValue({ id: "c-1" });
+  });
+
+  const session = {
+    userId: "u-1",
+    state: "state-1",
+    sessionId: "s-1",
+    validUntil: "2027-02-06T00:00:00Z",
+  };
 
   it("only inserts the accounts of a new connection", async () => {
     const accounts = [fromBank("u-1", "h1")];
@@ -118,32 +155,61 @@ describe("storeSessionAccounts", () => {
     listMock.mockResolvedValue([]);
     upsertMock.mockResolvedValue(saved);
 
-    await expect(storeSessionAccounts("c-1", accounts)).resolves.toBe(saved);
+    await expect(saveBankSession({ ...session, accounts })).resolves.toEqual({
+      connectionId: "c-1",
+      accounts: saved,
+    });
 
     expect(assignMock).not.toHaveBeenCalled();
-    expect(upsertMock).toHaveBeenCalledWith("c-1", accounts);
+    expect(upsertMock).toHaveBeenCalledWith("c-1", accounts, transactionQuery);
   });
 
   it("moves stored accounts to the new session before saving them", async () => {
-    const accounts = [fromBank("new-1", "h1")];
     listMock.mockResolvedValue([
       stored("a-1", "old-1", "h1"),
       stored("a-2", "old-2", "h2"),
     ]);
     upsertMock.mockResolvedValue([stored("a-1", "new-1", "h1")]);
 
-    await storeSessionAccounts("c-1", accounts);
+    await saveBankSession({ ...session, accounts: [fromBank("new-1", "h1")] });
 
     expect(assignMock).toHaveBeenCalledWith(
       "c-1",
       new Map([
         ["a-1", "new-1"],
         ["a-2", null],
-      ])
+      ]),
+      transactionQuery
     );
     expect(assignMock.mock.invocationCallOrder[0]).toBeLessThan(
       upsertMock.mock.invocationCallOrder[0]
     );
-    expect(replacePendingMock).toHaveBeenCalledExactlyOnceWith("a-2", []);
+    expect(replacePendingMock).toHaveBeenCalledExactlyOnceWith(
+      "a-2",
+      [],
+      transactionQuery
+    );
+  });
+
+  it("replaces the session in the same transaction as the accounts", async () => {
+    listMock.mockResolvedValue([]);
+    upsertMock.mockRejectedValue(new Error("db down"));
+
+    await expect(
+      saveBankSession({ ...session, accounts: [fromBank("u-1", "h1")] })
+    ).rejects.toThrow("db down");
+
+    expect(activateMock).toHaveBeenCalledWith(session, transactionQuery);
+    expect(listMock).toHaveBeenCalledWith("c-1", transactionQuery);
+  });
+
+  it("saves nothing when no connection has that state", async () => {
+    activateMock.mockResolvedValue(null);
+
+    await expect(
+      saveBankSession({ ...session, accounts: [fromBank("u-1", "h1")] })
+    ).resolves.toBeNull();
+
+    expect(upsertMock).not.toHaveBeenCalled();
   });
 });

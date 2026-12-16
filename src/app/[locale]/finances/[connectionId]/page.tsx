@@ -21,6 +21,7 @@ import {
 import { AccountCarousel } from "./components/AccountCarousel";
 import { DeleteBankDataButton } from "./components/DeleteBankDataButton";
 import { MonthSwitcher } from "./components/MonthSwitcher";
+import { ReauthorizeButton } from "./components/ReauthorizeButton";
 import { TransactionList } from "./components/TransactionList";
 import styles from "./page.module.css";
 
@@ -72,10 +73,6 @@ export default async function BankDetailPage({
 
   const t = await getTranslations("Finances");
   const { bank } = detail;
-
-  // Banks can end a consent early, which shows up as a failed sync.
-  const canReauthorize =
-    bank.consent.kind !== "active" || bank.lastSyncError !== null;
 
   async function reauthorize(formData: FormData) {
     "use server";
@@ -185,12 +182,10 @@ export default async function BankDetailPage({
                   })
                 : t("detail.neverSynced")}
             </span>
-            {canReauthorize && (
+            {detail.canReauthorize && (
               <form action={reauthorize}>
                 <input type="hidden" name="connectionId" value={bank.id} />
-                <button type="submit" className={styles.reauthorizeButton}>
-                  {t("detail.reauthorize")}
-                </button>
+                <ReauthorizeButton />
               </form>
             )}
             <DeleteBankDataButton

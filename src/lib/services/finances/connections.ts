@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 
+import type { QueryFunction } from "@/lib/db";
 import { query } from "@/lib/db";
 
 import { isUuid } from "./ids";
@@ -78,21 +79,23 @@ export async function createPendingConnection(
 
 /**
  * Prepares an active connection for a new bank authorization. Its current
- * session stays in use until the callback replaces it.
+ * session stays in use until the callback replaces it. An unfinished attempt
+ * keeps its state, so starting again (another tab) does not break it.
  */
 export async function setReauthorizationState(
   userId: string,
   connectionId: string
 ): Promise<string | null> {
   if (!isUuid(connectionId)) return null;
-  const state = newState();
   const result = await query(
     `UPDATE bank_connections
-     SET state = $3
-     WHERE user_id = $1 AND id = $2 AND status = 'active' AND discarded_at IS NULL`,
-    [userId, connectionId, state]
+     SET state = COALESCE(state, $3)
+     WHERE user_id = $1 AND id = $2 AND status = 'active' AND discarded_at IS NULL
+     RETURNING state`,
+    [userId, connectionId, newState()]
   );
-  return result.rowCount === 1 ? state : null;
+  const row = result.rows[0] as { state: string } | undefined;
+  return row?.state ?? null;
 }
 
 export interface ActivateConnectionParams {
@@ -106,11 +109,16 @@ export interface ActivateConnectionParams {
 // of this user with this state gets the session, and its state is cleared. The
 // row is pending on a first connection and active on a re-authorization.
 export async function activateConnectionByState(
-  params: ActivateConnectionParams
+  params: ActivateConnectionParams,
+  runQuery: QueryFunction = query
 ): Promise<{ id: string } | null> {
-  const result = await query(
+  const result = await runQuery(
     `UPDATE bank_connections
      SET status = 'active', state = NULL, session_id = $3, valid_until = $4,
+         replaced_session_ids = CASE
+           WHEN session_id IS NULL THEN replaced_session_ids
+           ELSE array_append(replaced_session_ids, session_id)
+         END,
          consent_reminder_sent_at = NULL
      WHERE state = $1 AND user_id = $2 AND discarded_at IS NULL
      RETURNING id`,
@@ -160,6 +168,25 @@ export async function findConnectionForUser(
   );
   const row = result.rows[0] as BankConnectionRow | undefined;
   return row ? toBankConnection(row) : null;
+}
+
+/**
+ * Sessions that re-authorizations replaced. They are not revoked at that point,
+ * so they may still give access to the bank until they expire.
+ */
+export async function listReplacedSessionIds(
+  userId: string,
+  connectionId: string
+): Promise<string[]> {
+  if (!isUuid(connectionId)) return [];
+  const result = await query(
+    `SELECT replaced_session_ids
+     FROM bank_connections
+     WHERE user_id = $1 AND id = $2`,
+    [userId, connectionId]
+  );
+  const row = result.rows[0] as { replaced_session_ids: string[] } | undefined;
+  return row?.replaced_session_ids ?? [];
 }
 
 /** Hides a pending attempt; the row stays in the DB. */

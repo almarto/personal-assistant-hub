@@ -17,6 +17,7 @@ import {
   listConnectionsForUser,
   listConnectionsToSync,
   listConsentRemindersDue,
+  listReplacedSessionIds,
   markConsentReminderSent,
   markSyncFailureNotified,
   recordSyncResult,
@@ -116,6 +117,7 @@ describe("activateConnectionByState", () => {
     // Active rows match too: that is how a bank is re-authorized.
     expect(sql).not.toContain("status = 'pending'");
     expect(sql).toContain("consent_reminder_sent_at = NULL");
+    expect(sql).toContain("array_append(replaced_session_ids, session_id)");
     expect(values).toContain("state-1");
     expect(values).toContain("u-1");
   });
@@ -131,16 +133,36 @@ describe("setReauthorizationState", () => {
   beforeEach(() => queryMock.mockReset());
 
   it("stores a new random state on an active row of that user only", async () => {
-    queryMock.mockResolvedValue({ rowCount: 1, rows: [] } as never);
+    queryMock.mockResolvedValue({
+      rowCount: 1,
+      rows: [{ state: "stored" }],
+    } as never);
 
-    const state = await setReauthorizationState("u-1", CONNECTION_ID);
+    await expect(setReauthorizationState("u-1", CONNECTION_ID)).resolves.toBe(
+      "stored"
+    );
 
-    expect(state).toMatch(/^[0-9a-f]{48}$/);
     const [sql, values] = queryMock.mock.calls[0];
     expect(sql).toMatch(/user_id = \$/);
     expect(sql).toContain("status = 'active'");
     expect(sql).not.toContain("session_id");
-    expect(values).toEqual(["u-1", CONNECTION_ID, state]);
+    expect(values).toEqual([
+      "u-1",
+      CONNECTION_ID,
+      expect.stringMatching(/^[0-9a-f]{48}$/),
+    ]);
+  });
+
+  it("reuses the state of an unfinished attempt, so both can complete", async () => {
+    queryMock.mockResolvedValue({
+      rowCount: 1,
+      rows: [{ state: "unfinished" }],
+    } as never);
+
+    await expect(setReauthorizationState("u-1", CONNECTION_ID)).resolves.toBe(
+      "unfinished"
+    );
+    expect(queryMock.mock.calls[0][0]).toContain("COALESCE(state, $3)");
   });
 
   it("returns null when nothing matched or the id is not a UUID", async () => {
@@ -150,6 +172,33 @@ describe("setReauthorizationState", () => {
       setReauthorizationState("u-1", CONNECTION_ID)
     ).resolves.toBeNull();
     await expect(setReauthorizationState("u-1", "nope")).resolves.toBeNull();
+    expect(queryMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("listReplacedSessionIds", () => {
+  beforeEach(() => queryMock.mockReset());
+
+  it("returns the earlier sessions of that user's connection", async () => {
+    queryMock.mockResolvedValue({
+      rows: [{ replaced_session_ids: ["s-0"] }],
+    } as never);
+
+    await expect(listReplacedSessionIds("u-1", CONNECTION_ID)).resolves.toEqual(
+      ["s-0"]
+    );
+    const [sql, values] = queryMock.mock.calls[0];
+    expect(sql).toMatch(/user_id = \$/);
+    expect(values).toEqual(["u-1", CONNECTION_ID]);
+  });
+
+  it("returns nothing for an unknown connection or an invalid id", async () => {
+    queryMock.mockResolvedValue({ rows: [] } as never);
+
+    await expect(listReplacedSessionIds("u-1", CONNECTION_ID)).resolves.toEqual(
+      []
+    );
+    await expect(listReplacedSessionIds("u-1", "nope")).resolves.toEqual([]);
     expect(queryMock).toHaveBeenCalledTimes(1);
   });
 });
