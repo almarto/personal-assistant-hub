@@ -13,6 +13,9 @@ const LAST_PAGE_KEY = "last-page";
 /** `sessionStorage`: missing only when the app has just been opened. */
 const APP_STARTED_KEY = "app-started";
 const HOME_PATH = "/";
+/** Where the app opens. Home sends users with only the trip planner there. */
+const LAUNCH_PATHS = [HOME_PATH, "/trip-planner"];
+const INSTALLED_QUERY = "(display-mode: standalone)";
 
 interface LastPage {
   path: string;
@@ -51,9 +54,8 @@ function parseLastPage(stored: string): LastPage | null {
 /** The page to reopen, or null to stay on the current one. */
 export function pathToResume(state: LaunchState): string | null {
   const { stored, now, currentPath, isInstalled, hasStarted } = state;
-  if (!isInstalled || hasStarted || currentPath !== HOME_PATH || !stored) {
-    return null;
-  }
+  const isLaunchPage = LAUNCH_PATHS.includes(currentPath);
+  if (!isInstalled || hasStarted || !isLaunchPage || !stored) return null;
 
   const lastPage = parseLastPage(stored);
   if (!lastPage) return null;
@@ -61,7 +63,30 @@ export function pathToResume(state: LaunchState): string | null {
   const { path, leftAt } = lastPage;
   const isOwnPage = path.startsWith("/") && !path.startsWith("//");
   const isRecent = leftAt <= now && now - leftAt < RESUME_WINDOW_MS;
-  return isOwnPage && isRecent && path !== HOME_PATH ? path : null;
+  const isElsewhere = path !== HOME_PATH && path !== currentPath;
+  return isOwnPage && isRecent && isElsewhere ? path : null;
+}
+
+export function isInstalledApp(): boolean {
+  return window.matchMedia(INSTALLED_QUERY).matches;
+}
+
+function readLaunchState(
+  currentPath: string,
+  isInstalled: boolean,
+  now: number
+): LaunchState {
+  return {
+    stored: localStorage.getItem(LAST_PAGE_KEY),
+    now,
+    currentPath,
+    isInstalled,
+    hasStarted: sessionStorage.getItem(APP_STARTED_KEY) !== null,
+  };
+}
+
+function markStarted(): void {
+  sessionStorage.setItem(APP_STARTED_KEY, "1");
 }
 
 /** Does nothing while logging out, when the page is also hidden. */
@@ -84,14 +109,25 @@ export function takePathToResume(
   isInstalled: boolean,
   now: number
 ): string | null {
-  const path = pathToResume({
-    stored: localStorage.getItem(LAST_PAGE_KEY),
-    now,
-    currentPath,
-    isInstalled,
-    hasStarted: sessionStorage.getItem(APP_STARTED_KEY) !== null,
-  });
-  sessionStorage.setItem(APP_STARTED_KEY, "1");
+  const path = pathToResume(readLaunchState(currentPath, isInstalled, now));
+  markStarted();
   if (path) clearLastPage();
+  return path;
+}
+
+/**
+ * The same for the signed-out home, limited to the trips a guest can open. Any
+ * other page stays saved, to be reopened after signing in.
+ */
+export function takeTripToResume(
+  tripIds: string[],
+  isInstalled: boolean,
+  now: number
+): string | null {
+  const path = pathToResume(readLaunchState(HOME_PATH, isInstalled, now));
+  if (!path || !tripIds.some((id) => path === `/trips/${id}`)) return null;
+
+  markStarted();
+  clearLastPage();
   return path;
 }

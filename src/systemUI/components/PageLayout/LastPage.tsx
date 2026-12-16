@@ -3,9 +3,7 @@
 import { useEffect } from "react";
 
 import { usePathname, useRouter } from "@/i18n/routing";
-import { saveLastPage, takePathToResume } from "@/lib/last-page";
-
-const INSTALLED_QUERY = "(display-mode: standalone)";
+import { isInstalledApp, saveLastPage, takePathToResume } from "@/lib/last-page";
 
 /** Remembers the current page and reopens it when the installed app starts. */
 export function LastPage() {
@@ -13,8 +11,7 @@ export function LastPage() {
   const router = useRouter();
 
   useEffect(() => {
-    const isInstalled = window.matchMedia(INSTALLED_QUERY).matches;
-    const path = takePathToResume(pathname, isInstalled, Date.now());
+    const path = takePathToResume(pathname, isInstalledApp(), Date.now());
     if (path) {
       router.replace(path);
       return;

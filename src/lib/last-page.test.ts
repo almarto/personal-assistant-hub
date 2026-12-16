@@ -8,6 +8,7 @@ import {
   RESUME_WINDOW_MS,
   saveLastPage,
   takePathToResume,
+  takeTripToResume,
 } from "./last-page";
 import { isLoggingOut } from "./session-end";
 
@@ -35,6 +36,12 @@ describe("pathToResume", () => {
     expect(RESUME_WINDOW_MS).toBe(12 * HOUR_MS);
     const justInTime = saved("/finances", NOW - RESUME_WINDOW_MS + 1);
     expect(pathToResume({ ...LAUNCH, stored: justInTime })).toBe("/finances");
+  });
+
+  it("also starts from the trip planner, the home of users with only that app", () => {
+    const state = { ...LAUNCH, currentPath: "/trip-planner" };
+    expect(pathToResume({ ...state, stored: saved("/trips/1") })).toBe("/trips/1");
+    expect(pathToResume({ ...state, stored: saved("/trip-planner") })).toBeNull();
   });
 
   it.each([
@@ -104,6 +111,21 @@ describe("the saved page", () => {
     saveLastPage("/finances", NOW);
     expect(takePathToResume("/", true, NOW)).toBeNull();
   });
+
+  it("is reopened for a guest of that trip", () => {
+    saveLastPage("/trips/1", NOW);
+    expect(takeTripToResume(["2", "1"], true, NOW)).toBe("/trips/1");
+    expect(takeTripToResume(["2", "1"], true, NOW)).toBeNull();
+  });
+
+  it.each(["/finances", "/trips/10"])(
+    "waits for sign-in when a guest of another trip left %s",
+    (path) => {
+      saveLastPage(path, NOW);
+      expect(takeTripToResume(["1"], true, NOW)).toBeNull();
+      expect(takePathToResume("/", true, NOW)).toBe(path);
+    }
+  );
 
   it("is forgotten when cleared", () => {
     saveLastPage("/finances", NOW);
