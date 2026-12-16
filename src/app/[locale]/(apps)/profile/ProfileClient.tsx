@@ -1,6 +1,6 @@
 "use client";
 
-import { UserForm } from "@/app/[locale]/admin/users/UserForm";
+import { UserForm } from "@/app/[locale]/(apps)/admin/users/UserForm";
 import { useRouter } from "@/i18n/routing";
 import { User } from "@/lib/types/user";
 

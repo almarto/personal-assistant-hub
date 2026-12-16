@@ -12,7 +12,7 @@ vi.mock("@/i18n/routing", () => ({
 import { EMPTY_SEARCH } from "@/lib/services/finances/search";
 import type { StoredTransaction } from "@/lib/services/finances/transactions";
 
-import messages from "../../../../../../messages/en.json";
+import messages from "../../../../../../../messages/en.json";
 import { AccountMovements } from "./AccountMovements";
 import { MovementSearchBar } from "./MovementSearchBar";
 import { TransactionList } from "./TransactionList";
