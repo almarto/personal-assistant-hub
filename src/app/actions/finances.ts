@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireFinances } from "@/lib/auth-guards";
+import type { BankingClient } from "@/lib/services/finances/client";
 import { createBankingClient } from "@/lib/services/finances/client";
 import { getEnableBankingConfig } from "@/lib/services/finances/config";
 import {
@@ -11,9 +12,11 @@ import {
   deleteConnection,
   discardConnection,
   findConnectionForUser,
+  listReplacedSessionIds,
+  setReauthorizationState,
 } from "@/lib/services/finances/connections";
 import { computeValidUntil } from "@/lib/services/finances/consent";
-import type { PsuType, Result } from "@/lib/services/finances/types";
+import type { Aspsp, PsuType, Result } from "@/lib/services/finances/types";
 import { PSU_TYPE } from "@/lib/services/finances/types";
 
 type ActionFailure = { success: false; error: string };
@@ -45,19 +48,14 @@ interface AuthorizationRequest {
   psuType: PsuType;
 }
 
-/**
- * Looks the bank up, stores a pending attempt and asks Enable Banking for the
- * bank's authorization URL. A failed start hides the attempt again.
- */
-async function beginAuthorization(
-  request: AuthorizationRequest
-): Promise<Result<string>> {
-  const client = createBankingClient(getEnableBankingConfig());
-
-  const aspsps = await client.listAspsps(request.aspspCountry);
+async function findAspsp(
+  client: BankingClient,
+  bank: { aspspName: string; aspspCountry: string }
+): Promise<Result<Aspsp>> {
+  const aspsps = await client.listAspsps(bank.aspspCountry);
   if (!aspsps.ok) return aspsps;
   const aspsp = aspsps.value.find(
-    (candidate) => candidate.name === request.aspspName
+    (candidate) => candidate.name === bank.aspspName
   );
   if (!aspsp) {
     return {
@@ -65,6 +63,39 @@ async function beginAuthorization(
       error: { kind: "http", status: 404, message: "Bank not found" },
     };
   }
+  return { ok: true, value: aspsp };
+}
+
+/** Asks Enable Banking for the bank's authorization URL. */
+function requestAuthorization(
+  client: BankingClient,
+  aspsp: Aspsp,
+  psuType: PsuType,
+  state: string
+): Promise<Result<{ url: string }>> {
+  return client.startAuthorization({
+    aspsp: { name: aspsp.name, country: aspsp.country },
+    psuType,
+    state,
+    validUntil: computeValidUntil(
+      aspsp.maximumConsentValiditySeconds,
+      new Date()
+    ),
+  });
+}
+
+/**
+ * Looks the bank up, stores a pending attempt and returns the bank's
+ * authorization URL. A failed start hides the attempt again.
+ */
+async function beginAuthorization(
+  request: AuthorizationRequest
+): Promise<Result<string>> {
+  const client = createBankingClient(getEnableBankingConfig());
+
+  const found = await findAspsp(client, request);
+  if (!found.ok) return found;
+  const aspsp = found.value;
 
   const { id, state } = await createPendingConnection({
     userId: request.userId,
@@ -73,15 +104,12 @@ async function beginAuthorization(
     aspspLogo: aspsp.logo,
     psuType: request.psuType,
   });
-  const authorization = await client.startAuthorization({
-    aspsp: { name: aspsp.name, country: aspsp.country },
-    psuType: request.psuType,
-    state,
-    validUntil: computeValidUntil(
-      aspsp.maximumConsentValiditySeconds,
-      new Date()
-    ),
-  });
+  const authorization = await requestAuthorization(
+    client,
+    aspsp,
+    request.psuType,
+    state
+  );
   if (!authorization.ok) {
     await discardConnection(request.userId, id);
     return authorization;
@@ -155,6 +183,48 @@ export async function retryConnectionAction(
   redirect(authorizationUrl);
 }
 
+/**
+ * Renews the consent of a connected bank. The new session replaces the old one
+ * on the same connection, and only once the bank has authorized it.
+ */
+export async function reauthorizeConnectionAction(
+  formData: FormData
+): Promise<ActionFailure> {
+  const connectionId = String(formData.get("connectionId") ?? "");
+
+  let authorizationUrl: string;
+  try {
+    const session = await requireFinances();
+    const connection = await findConnectionForUser(
+      session.user.id,
+      connectionId
+    );
+    if (!connection || connection.status !== "active") {
+      return failure(NOT_FOUND);
+    }
+
+    const client = createBankingClient(getEnableBankingConfig());
+    const aspsp = await findAspsp(client, connection);
+    if (!aspsp.ok) return failure(aspsp.error.message);
+
+    const state = await setReauthorizationState(session.user.id, connectionId);
+    if (!state) return failure(NOT_FOUND);
+    const authorization = await requestAuthorization(
+      client,
+      aspsp.value,
+      connection.psuType,
+      state
+    );
+    if (!authorization.ok) return failure(authorization.error.message);
+    authorizationUrl = authorization.value.url;
+  } catch (error) {
+    console.error("Re-authorizing a bank failed:", error);
+    return failure(errorMessage(error));
+  }
+
+  redirect(authorizationUrl);
+}
+
 /** Hides a pending attempt; the row stays in the database. */
 export async function discardConnectionAction(
   formData: FormData
@@ -174,8 +244,8 @@ export async function discardConnectionAction(
 
 /**
  * Permanently deletes a bank's connection, accounts, balances and movements.
- * An active session is revoked first; if that fails the data is deleted
- * anyway, since the session is never used again and expires on its own.
+ * Its sessions, replaced ones included, are revoked first; if that fails the
+ * data is deleted anyway, since they are never used again and expire.
  */
 export async function deleteBankDataAction(
   formData: FormData
@@ -191,12 +261,18 @@ export async function deleteBankDataAction(
 
     if (connection.status === "active") {
       const client = createBankingClient(getEnableBankingConfig());
-      const revoked = await client.deleteSession(connection.sessionId);
-      if (!revoked.ok) {
-        console.error(
-          "Revoking the bank session failed; deleting the data anyway:",
-          revoked.error.message
-        );
+      const replaced = await listReplacedSessionIds(
+        session.user.id,
+        connection.id
+      );
+      for (const sessionId of [connection.sessionId, ...replaced]) {
+        const revoked = await client.deleteSession(sessionId);
+        if (!revoked.ok) {
+          console.error(
+            "Revoking a bank session failed; deleting the data anyway:",
+            revoked.error.message
+          );
+        }
       }
     }
 

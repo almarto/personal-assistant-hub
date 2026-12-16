@@ -6,7 +6,11 @@ vi.mock("@/lib/db", () => ({
 
 import { query } from "@/lib/db";
 
-import { listAccountsForConnection, upsertAccounts } from "./accounts";
+import {
+  assignAccountUids,
+  listAccountsForConnection,
+  upsertAccounts,
+} from "./accounts";
 import type { BankAccountInfo } from "./types";
 
 const queryMock = vi.mocked(query);
@@ -81,5 +85,26 @@ describe("listAccountsForConnection", () => {
   it("returns nothing for an id that is not a UUID", async () => {
     await expect(listAccountsForConnection("u-1", "x")).resolves.toEqual([]);
     expect(queryMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("assignAccountUids", () => {
+  beforeEach(() => queryMock.mockReset());
+
+  it("sets every uid in a single statement, scoped to the connection", async () => {
+    queryMock.mockResolvedValue({ rows: [] } as never);
+
+    await assignAccountUids(
+      CONNECTION_ID,
+      new Map([
+        ["a-1", "new-1"],
+        ["a-2", null],
+      ])
+    );
+
+    expect(queryMock).toHaveBeenCalledTimes(1);
+    const [sql, values] = queryMock.mock.calls[0];
+    expect(sql).toContain("connection_id = $1");
+    expect(values).toEqual([CONNECTION_ID, ["a-1", "a-2"], ["new-1", null]]);
   });
 });

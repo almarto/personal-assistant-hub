@@ -316,4 +316,73 @@ describe("syncConnection", () => {
       error: result.error,
     });
   });
+
+  function limitedTo(earliest: string) {
+    return fakeClient(async (_uid, params) =>
+      params.dateFrom < earliest
+        ? {
+            ok: false,
+            error: { kind: "period_not_allowed", message: "too long" },
+          }
+        : page(params.status === "BOOK" ? [tx("booked", "t1")] : [])
+    );
+  }
+
+  function bookedDates(
+    getTransactions: ReturnType<typeof fakeClient>["getTransactions"]
+  ): string[] {
+    return getTransactions.mock.calls
+      .filter(([, params]) => params.status === "BOOK")
+      .map(([, params]) => params.dateFrom);
+  }
+
+  it("asks for a shorter period when the bank rejects a long one", async () => {
+    newestMock.mockResolvedValue("2026-06-10");
+    const { client, getTransactions } = limitedTo("2026-10-01");
+
+    const result = await syncConnection({
+      client,
+      connectionId: "c-1",
+      accounts: [account("a1")],
+      now: NOW,
+    });
+
+    expect(bookedDates(getTransactions)).toEqual([
+      "2026-06-05",
+      "2026-08-11",
+      "2026-10-09",
+    ]);
+    expect(result).toEqual({ ok: true, insertedBooked: 1 });
+  });
+
+  it("never retries with a longer period, and reports the rejection", async () => {
+    newestMock.mockResolvedValue("2026-11-06");
+    const { client, getTransactions } = limitedTo("2026-11-08");
+
+    const result = await syncConnection({
+      client,
+      connectionId: "c-1",
+      accounts: [account("a1")],
+      now: NOW,
+    });
+
+    expect(bookedDates(getTransactions)).toEqual(["2026-11-01"]);
+    expect(result.ok).toBe(false);
+  });
+
+  it("skips accounts that are not in the bank session", async () => {
+    const getBalances = vi.fn();
+    const getTransactions = vi.fn();
+
+    const result = await syncConnection({
+      client: { getBalances, getTransactions } as unknown as BankingClient,
+      connectionId: "c-1",
+      accounts: [{ ...account("gone"), uid: null }],
+      now: NOW,
+    });
+
+    expect(result).toEqual({ ok: true, insertedBooked: 0 });
+    expect(getBalances).not.toHaveBeenCalled();
+    expect(getTransactions).not.toHaveBeenCalled();
+  });
 });

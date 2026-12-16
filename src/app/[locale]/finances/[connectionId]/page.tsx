@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { reauthorizeConnectionAction } from "@/app/actions/finances";
 import { Link, redirect } from "@/i18n/routing";
 import { auth } from "@/lib/auth";
 import { countMovementsForConnection } from "@/lib/services/finances/connections";
@@ -20,6 +21,7 @@ import {
 import { AccountCarousel } from "./components/AccountCarousel";
 import { DeleteBankDataButton } from "./components/DeleteBankDataButton";
 import { MonthSwitcher } from "./components/MonthSwitcher";
+import { ReauthorizeButton } from "./components/ReauthorizeButton";
 import { TransactionList } from "./components/TransactionList";
 import styles from "./page.module.css";
 
@@ -72,6 +74,16 @@ export default async function BankDetailPage({
   const t = await getTranslations("Finances");
   const { bank } = detail;
 
+  async function reauthorize(formData: FormData) {
+    "use server";
+    const result = await reauthorizeConnectionAction(formData);
+    console.error("Re-authorizing a bank failed:", result.error);
+    redirect({
+      href: { pathname: "/finances", query: { error: "reauthorize_failed" } },
+      locale,
+    });
+  }
+
   function balanceNote(balance: AccountBalance | null): string {
     if (!balance) return t("detail.noBalance");
     if (BOOKED_TYPES.has(balance.type)) return t("detail.balanceKind.booked");
@@ -88,7 +100,7 @@ export default async function BankDetailPage({
     balance: item.balance
       ? formatMoney(item.balance.amount, item.balance.currency, locale)
       : null,
-    note: balanceNote(item.balance),
+    note: item.hasAccess ? balanceNote(item.balance) : t("detail.noAccess"),
     href: detailHref(bank.id, {
       account: item.id,
       month: detail.selectedMonth,
@@ -170,6 +182,12 @@ export default async function BankDetailPage({
                   })
                 : t("detail.neverSynced")}
             </span>
+            {detail.canReauthorize && (
+              <form action={reauthorize}>
+                <input type="hidden" name="connectionId" value={bank.id} />
+                <ReauthorizeButton />
+              </form>
+            )}
             <DeleteBankDataButton
               connectionId={bank.id}
               bankName={bank.aspspName}

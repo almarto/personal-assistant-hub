@@ -688,6 +688,7 @@
       "invalid_request": "The bank returned an incomplete response. Try again.",
       "start_failed": "The connection could not be started. Try again later.",
       "retry_failed": "The connection could not be retried. Try again later.",
+      "reauthorize_failed": "The re-authorization could not be started. Try again later.",
       "discard_failed": "The pending connection could not be discarded.",
       "generic": "Something went wrong with the bank connection. Try again."
     },
@@ -700,6 +701,8 @@
       "accountsHeading": "Accounts · {count}",
       "previousAccounts": "Previous accounts",
       "nextAccounts": "Next accounts",
+      "reauthorize": "Re-authorize",
+      "noAccess": "No access since the last authorization",
       "allAccounts": "All accounts",
       "allAccountsNote": "Accounts and cards combined",
       "noBalance": "No balance yet",

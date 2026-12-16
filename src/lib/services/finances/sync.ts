@@ -16,10 +16,19 @@ import { TRANSACTION_STATUS } from "./types";
 /** Overlap re-read on every sync so late-booked movements are not missed. */
 const BOOKED_OVERLAP_DAYS = 5;
 const PENDING_WINDOW_DAYS = 10;
+/** Tried in order when the bank does not allow the period asked for. */
+const SHORTER_PERIODS_DAYS = [89, 30];
 
 export type SyncResult =
   | { ok: true; insertedBooked: number }
   | { ok: false; insertedBooked: number; error: string };
+
+/** An account that the current bank session can read. */
+type ConnectedAccount = StoredAccount & { uid: string };
+
+function isConnected(account: StoredAccount): account is ConnectedAccount {
+  return account.uid !== null;
+}
 
 interface AccountSyncOutcome {
   insertedBooked: number;
@@ -48,13 +57,40 @@ async function fetchAllPages(
   return { ok: true, value: null };
 }
 
+/**
+ * Requests booked movements since `dateFrom`, or since a later date when the
+ * bank does not go that far back. Otherwise a bank that was disconnected for
+ * months would fail on every sync, asking for a longer period each time.
+ */
+async function fetchBooked(
+  client: BankingClient,
+  accountUid: string,
+  range: { dateFrom: string; today: string },
+  onPage: PageHandler
+): Promise<Result<null>> {
+  const fetchSince = (dateFrom: string) =>
+    fetchAllPages(client, accountUid, { dateFrom, status: "BOOK" }, onPage);
+
+  let result = await fetchSince(range.dateFrom);
+  for (const days of SHORTER_PERIODS_DAYS) {
+    if (result.ok || result.error.kind !== "period_not_allowed") break;
+    const dateFrom = subtractDays(range.today, days);
+    if (dateFrom <= range.dateFrom) continue;
+    console.warn(
+      `The bank rejected movements since ${range.dateFrom}; asking since ${dateFrom}`
+    );
+    result = await fetchSince(dateFrom);
+  }
+  return result;
+}
+
 function isBooked(tx: BankTransactionRecord): boolean {
   return tx.status === TRANSACTION_STATUS.BOOKED;
 }
 
 async function syncAccount(
   client: BankingClient,
-  account: StoredAccount,
+  account: ConnectedAccount,
   now: Date
 ): Promise<AccountSyncOutcome> {
   const errors: string[] = [];
@@ -77,14 +113,15 @@ async function syncAccount(
   // Banks that ignore transaction_status return pending rows here too.
   const pendingFromBooked: BankTransactionRecord[] = [];
   const newest = await newestBookedDate(account.id);
-  const booked = await fetchAllPages(
+  const today = now.toISOString().slice(0, 10);
+  const booked = await fetchBooked(
     client,
     account.uid,
     {
       dateFrom: newest
         ? subtractDays(newest, BOOKED_OVERLAP_DAYS)
         : startOfMonthUtc(now),
-      status: "BOOK",
+      today,
     },
     async (transactions) => {
       await insertBooked(transactions);
@@ -94,7 +131,6 @@ async function syncAccount(
   if (!booked.ok) errors.push(booked.error.message);
 
   const pending: BankTransactionRecord[] = [];
-  const today = now.toISOString().slice(0, 10);
   const pendingResult = await fetchAllPages(
     client,
     account.uid,
@@ -121,7 +157,8 @@ async function syncAccount(
 
 /**
  * Fetches balances and movements for each account, one at a time to be
- * gentle with rate limits. A failing account does not stop the others.
+ * gentle with rate limits. A failing account does not stop the others, and
+ * accounts outside the current bank session are skipped.
  */
 export async function syncConnection(params: {
   client: BankingClient;
@@ -133,7 +170,7 @@ export async function syncConnection(params: {
   const errors: string[] = [];
   let insertedBooked = 0;
 
-  for (const account of accounts) {
+  for (const account of accounts.filter(isConnected)) {
     const label = accountDisplayName(account);
     try {
       const outcome = await syncAccount(client, account, now);
