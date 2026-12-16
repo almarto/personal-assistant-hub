@@ -8,4 +8,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-@CLAUDE.md
+## Project guidelines
+
+Before doing any work, read `CLAUDE.md` in this directory and follow it. It applies to all AI agents, not only Claude.
