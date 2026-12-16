@@ -33,13 +33,14 @@ Visual design: "Buscar movimientos" boards in the [Finances App Design canvas](h
 - The history search is a page navigation: `?scope=all&q=…&min=…&max=…`, plus the account. `page.tsx` reads it and renders the results on the server. There is no API route or server action.
 - The server loads the movements of that bank and account from Postgres, filters them with `matchesSearch`, and sends only the matches to the browser. No migration or Postgres extension is needed. If a history ever grows too large for this, the filter can move into SQL.
 - Queries keep the existing check that the bank belongs to the user.
-- In history, edits to the search update the address after a 300 ms pause, replacing the current history entry. Changing account keeps the search.
+- In history, edits to the search update the address after a 300 ms pause, replacing the current history entry. While a view is still loading, the edit adds an entry instead, so Back still reaches the view on screen. Changing account keeps the search.
+- Emptying the box stays in the history with the last results, ready for another word. "Volver a {month}" and "Quitar filtros" leave it.
 - `scope=all` without a usable filter shows the normal month view.
 - Nothing found in the history: the message says how far back the stored movements go.
 
 **Month**
 
-- Month searches stay out of the address: they survive changing month or account, but not a reload. Search text reaches the address, and possibly hosting logs, only when searching the history.
+- Month searches stay out of the address: they survive changing month or account, but not a reload. Search text reaches the address, and possibly hosting logs, only when searching the history. Speed Insights gets the page address without its query.
 - Pending movements are filtered too, in both views.
 - Day totals are hidden while searching, because they would only add up the matches.
 - "Quitar filtros" clears everything and returns to the month.

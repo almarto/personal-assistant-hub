@@ -1,12 +1,12 @@
 import "../globals.css";
 
-import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 
+import { PrivateSpeedInsights } from "@/components/PrivateSpeedInsights";
 import { Locale, routing } from "@/i18n/routing";
 import { DangerConfirmProvider } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 
@@ -61,7 +61,7 @@ export default async function LocaleLayout({
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <NextIntlClientProvider messages={messages}>
           <DangerConfirmProvider>{children}</DangerConfirmProvider>
-          <SpeedInsights />
+          <PrivateSpeedInsights />
         </NextIntlClientProvider>
       </body>
     </html>

@@ -5,9 +5,10 @@ import { EMPTY_SEARCH } from "@/lib/services/finances/search";
 import type { DetailView } from "./detail-params";
 import {
   detailHref,
-  historyEditHref,
+  historyEdit,
   historyToAdopt,
   readDetailView,
+  switchAccount,
 } from "./detail-params";
 
 describe("detailHref", () => {
@@ -58,39 +59,79 @@ describe("readDetailView", () => {
   });
 });
 
-describe("historyEditHref", () => {
+describe("historyEdit", () => {
   const view: DetailView = {
     account: "a-2",
     month: "2026-11",
     history: { text: "net", min: "", max: "" },
   };
+  const netflix = { text: "netflix", min: "", max: "" };
+  const netflixHref =
+    "/finances/c-1?account=a-2&month=2026-11&scope=all&q=netflix";
 
   it("stays put when the edit changes nothing that applies", () => {
     expect(
-      historyEditHref("c-1", view, { text: "net ", min: "x", max: "" })
+      historyEdit("c-1", view, view, { text: "net ", min: "x", max: "" })
     ).toBeNull();
   });
 
   it("stays put outside the history", () => {
-    expect(
-      historyEditHref(
-        "c-1",
-        { ...view, history: null },
-        { text: "netflix", min: "", max: "" }
-      )
-    ).toBeNull();
+    const month = { ...view, history: null };
+    expect(historyEdit("c-1", month, month, netflix)).toBeNull();
   });
 
-  it("moves to the edited search, keeping the current account", () => {
-    expect(
-      historyEditHref("c-1", view, { text: "netflix", min: "", max: "" })
-    ).toBe("/finances/c-1?account=a-2&month=2026-11&scope=all&q=netflix");
+  it.each([EMPTY_SEARCH, { text: " ", min: "abc", max: "" }])(
+    "stays in the history while there is nothing to search: %j",
+    (search) => {
+      expect(historyEdit("c-1", view, view, search)).toBeNull();
+    }
+  );
+
+  it("replaces the search on screen, keeping the current account", () => {
+    expect(historyEdit("c-1", view, view, netflix)).toEqual({
+      href: netflixHref,
+      method: "replace",
+    });
   });
 
-  it("returns to the month when nothing is left to search", () => {
-    expect(historyEditHref("c-1", view, EMPTY_SEARCH)).toBe(
-      "/finances/c-1?account=a-2&month=2026-11"
-    );
+  it.each([
+    ["the month", { ...view, history: null }],
+    ["another account", { ...view, account: "a-1" }],
+    ["another month", { ...view, month: "2026-10" }],
+  ])("keeps %s in the browser history while it is on screen", (_, shown) => {
+    expect(historyEdit("c-1", shown, view, netflix)).toEqual({
+      href: netflixHref,
+      method: "push",
+    });
+  });
+});
+
+describe("switchAccount", () => {
+  const history = { text: "netflix", min: "", max: "" };
+  const view: DetailView = { account: null, month: "2026-11", history };
+
+  it("takes what is typed along in the history", () => {
+    const typed = { ...history, text: "amazon" };
+    expect(switchAccount(view, "a-1", typed)).toEqual({
+      ...view,
+      account: "a-1",
+      history: typed,
+    });
+  });
+
+  it("keeps the history search while the box is empty", () => {
+    expect(switchAccount(view, "a-1", EMPTY_SEARCH)).toEqual({
+      ...view,
+      account: "a-1",
+    });
+  });
+
+  it("stays on the month outside the history", () => {
+    const month = { ...view, history: null };
+    expect(switchAccount(month, "a-1", history)).toEqual({
+      ...month,
+      account: "a-1",
+    });
   });
 });
 

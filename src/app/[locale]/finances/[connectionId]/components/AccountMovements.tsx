@@ -15,7 +15,12 @@ import type { StoredTransaction } from "@/lib/services/finances/transactions";
 
 import { formatMonth } from "../../format";
 import type { DetailView } from "../detail-params";
-import { detailHref, historyEditHref, historyToAdopt } from "../detail-params";
+import {
+  detailHref,
+  historyEdit,
+  historyToAdopt,
+  switchAccount,
+} from "../detail-params";
 import styles from "../page.module.css";
 import type { CarouselCard } from "./AccountCarousel";
 import { AccountCarousel } from "./AccountCarousel";
@@ -77,14 +82,14 @@ export function AccountMovements({
   }
 
   useEffect(() => {
-    const href = historyEditHref(connectionId, target, search);
-    if (!href) return;
+    const edit = historyEdit(connectionId, view, target, search);
+    if (!edit) return;
     const timer = setTimeout(() => {
-      setTarget({ ...target, history: isSearching(search) ? search : null });
-      startTransition(() => router.replace(href, { scroll: false }));
+      setTarget({ ...target, history: search });
+      startTransition(() => router[edit.method](edit.href, { scroll: false }));
     }, TYPING_PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [connectionId, target, search, router]);
+  }, [connectionId, view, target, search, router]);
 
   function open(next: DetailView) {
     setTarget(next);
@@ -107,11 +112,7 @@ export function AccountMovements({
   const monthView: DetailView = { ...target, history: null };
 
   function accountView(account: string | null): DetailView {
-    return {
-      ...target,
-      account,
-      history: target.history ? typedSearch : null,
-    };
+    return switchAccount(target, account, search);
   }
 
   function clearSearch() {

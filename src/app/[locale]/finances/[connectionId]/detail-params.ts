@@ -51,17 +51,49 @@ export function detailHref(connectionId: string, view: DetailView): string {
   return `/finances/${connectionId}${search ? `?${search}` : ""}`;
 }
 
-/** Where the history must go after an edit; null when it is already there. */
-export function historyEditHref(
+export interface HistoryEdit {
+  href: string;
+  method: "push" | "replace";
+}
+
+/**
+ * Where the history must go after an edit. Null when it is already there or
+ * nothing is left to search: an empty box is usually about to be retyped.
+ *
+ * While `target` is still loading, the browser's current entry belongs to the
+ * view on screen, so the edit is pushed: replacing would lose that entry.
+ */
+export function historyEdit(
   connectionId: string,
-  view: DetailView,
+  shown: DetailView,
+  target: DetailView,
   search: MovementSearch
-): string | null {
-  if (!view.history || isSameSearch(view.history, search)) return null;
-  return detailHref(connectionId, {
-    ...view,
-    history: isSearching(search) ? search : null,
-  });
+): HistoryEdit | null {
+  if (
+    !target.history ||
+    !isSearching(search) ||
+    isSameSearch(target.history, search)
+  ) {
+    return null;
+  }
+  const hasArrived =
+    shown.history !== null &&
+    shown.account === target.account &&
+    shown.month === target.month;
+  return {
+    href: detailHref(connectionId, { ...target, history: search }),
+    method: hasArrived ? "replace" : "push",
+  };
+}
+
+/** The same view for another account, with what is typed if it applies. */
+export function switchAccount(
+  view: DetailView,
+  account: string | null,
+  search: MovementSearch
+): DetailView {
+  const history = view.history && isSearching(search) ? search : view.history;
+  return { ...view, account, history };
 }
 
 /**
