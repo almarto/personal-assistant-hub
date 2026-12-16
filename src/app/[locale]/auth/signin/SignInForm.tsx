@@ -10,6 +10,7 @@ import { requestPasswordResetToken, resetPasswordWithToken } from "@/app/actions
 import { usePasskeyMessage } from "@/hooks/use-passkey-message";
 import { usePasskeysSupported } from "@/hooks/use-passkeys-supported";
 import { useRouter } from "@/i18n/routing";
+import { unlockApp } from "@/lib/app-lock";
 import { authClient } from "@/lib/auth-client";
 import { checkPasskey } from "@/lib/passkeys";
 import { Button } from "@/systemUI/components/Button/Button";
@@ -42,6 +43,8 @@ export default function SignInForm() {
   const callbackUrl = searchParams.get("callbackUrl");
 
   const openApp = () => {
+    // Signing in already proves who it is, so the app doesn't open locked.
+    unlockApp();
     // Ensure callbackUrl is a relative path to prevent open redirects
     if (
       callbackUrl &&

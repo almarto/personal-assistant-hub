@@ -14,8 +14,8 @@ const LAST_PAGE_KEY = "last-page";
 const APP_STARTED_KEY = "app-started";
 const HOME_PATH = "/";
 /** Where the app opens. Home sends users with only the trip planner there. */
-const LAUNCH_PATHS = [HOME_PATH, "/trip-planner"];
-const INSTALLED_QUERY = "(display-mode: standalone)";
+export const LAUNCH_PATHS = [HOME_PATH, "/trip-planner"];
+export const INSTALLED_QUERY = "(display-mode: standalone)";
 
 interface LastPage {
   path: string;
