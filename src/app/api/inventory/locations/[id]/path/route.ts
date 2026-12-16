@@ -15,7 +15,7 @@ export async function GET(
 
   try {
     const { id } = await params;
-    const path = await getLocationPath(id);
+    const path = await getLocationPath(id, session.user.id);
     return NextResponse.json(path);
   } catch (error) {
     console.error("Error fetching location path:", error);
