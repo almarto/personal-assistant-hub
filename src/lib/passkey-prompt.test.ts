@@ -9,6 +9,7 @@ const BROWSER = {
   isPhoneApp: false,
   isLockEnabled: false,
   passkeyCount: 0,
+  isImpersonating: false,
 };
 
 describe("shouldOfferPasskeys", () => {
@@ -21,6 +22,7 @@ describe("shouldOfferPasskeys", () => {
     ["any other page", { path: "/finances" }, false],
     ["after answering", { isAnswered: true }, false],
     ["without passkey support", { isSupported: false }, false],
+    ["an admin acting as another user", { isImpersonating: true }, false],
     ["before the list loads", { passkeyCount: null }, false],
   ])("%s", (_, change, isOffered) => {
     expect(shouldOfferPasskeys({ ...BROWSER, ...change })).toBe(isOffered);

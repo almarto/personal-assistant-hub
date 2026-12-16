@@ -8,6 +8,8 @@ interface PromptState {
   isLockEnabled: boolean;
   /** Null while loading or if the list could not be read. */
   passkeyCount: number | null;
+  /** An admin acting as this user, whose passkey it would not be. */
+  isImpersonating: boolean;
 }
 
 /**
@@ -17,8 +19,9 @@ interface PromptState {
  */
 export function shouldOfferPasskeys(state: PromptState): boolean {
   const { path, isSupported, isAnswered, isPhoneApp, isLockEnabled } = state;
-  const { passkeyCount } = state;
-  if (!isSupported || isAnswered || passkeyCount === null) return false;
+  const { passkeyCount, isImpersonating } = state;
+  if (!isSupported || isAnswered || isImpersonating) return false;
+  if (passkeyCount === null) return false;
   if (!LAUNCH_PATHS.includes(path)) return false;
   return isPhoneApp ? !isLockEnabled : passkeyCount === 0;
 }

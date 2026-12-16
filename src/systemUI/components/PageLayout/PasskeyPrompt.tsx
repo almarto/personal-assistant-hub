@@ -61,6 +61,7 @@ function PasskeyOffer({ path }: { path: string }) {
       isPhoneApp: isPhoneApp(),
       isLockEnabled: isAppLockEnabled(),
       passkeyCount,
+      isImpersonating: !!session.session.impersonatedBy,
     });
   if (isOffered && !isOpen) setIsOpen(true);
 

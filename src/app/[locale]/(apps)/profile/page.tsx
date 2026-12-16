@@ -46,7 +46,10 @@ export default async function ProfilePage({
         <h2 className={styles.title}>{t("profile")}</h2>
       </div>
       <ProfileClient user={user} />
-      <PasskeysCard username={user.username} />
+      {/* An admin acting as this user must not add their own passkey. */}
+      {!session.session.impersonatedBy && (
+        <PasskeysCard username={user.username} />
+      )}
     </div>
   );
 }

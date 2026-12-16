@@ -53,7 +53,7 @@
 - `replacedSession(): BetterAuthPlugin`, `REPLACED_SESSION_GRACE_MS = 60_000`
 - `authClient` with `signIn.passkey`, `passkey.*` and `useListPasskeys`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```ts
 // passkey-site.test.ts
@@ -84,13 +84,13 @@ it("leaves sessions of other devices alone", ...)          // signing in without
 it("deletes the user's expired sessions", ...)             // a row with a past expiresAt is gone after signing in
 ```
 
-- [ ] **Step 2: Run** `pnpm vitest run src/lib/passkey-site.test.ts src/lib/replaced-session.test.ts`. Expected: FAIL, modules not found.
+- [x] **Step 2: Run** `pnpm vitest run src/lib/passkey-site.test.ts src/lib/replaced-session.test.ts`. Expected: FAIL, modules not found.
 
-- [ ] **Step 3: Implement both modules.** `replacedSession` is an `after` hook for the paths `/sign-in/username` and `/passkey/verify-authentication` only, because admin impersonation must keep the original session. It compares `ctx.context.newSession` with the token in the request's signed session cookie and does nothing if they match. Use `internalAdapter.updateSession` for the replaced one and `adapter.deleteMany` (`expiresAt` `lt` now, same `userId`) for expired ones.
+- [x] **Step 3: Implement both modules.** `replacedSession` is an `after` hook for the paths `/sign-in/username` and `/passkey/verify-authentication` only, because admin impersonation must keep the original session. It compares `ctx.context.newSession` with the token in the request's signed session cookie and does nothing if they match. Use `internalAdapter.updateSession` for the replaced one and `adapter.deleteMany` (`expiresAt` `lt` now, same `userId`) for expired ones.
 
-- [ ] **Step 4: Run the same tests.** Expected: PASS.
+- [x] **Step 4: Run the same tests.** Expected: PASS.
 
-- [ ] **Step 5: Install and connect the plugin.** `pnpm add --save-exact @better-auth/passkey@1.7.29`. In `auth.ts`:
+- [x] **Step 5: Install and connect the plugin.** `pnpm add --save-exact @better-auth/passkey@1.7.29`. In `auth.ts`:
 
 ```ts
 passkey({
@@ -103,9 +103,9 @@ replacedSession(),
 
 Add `passkeyClient()` from `@better-auth/passkey/client` to `auth-client.ts`.
 
-- [ ] **Step 6: Create the table locally and verify.** Run `pnpm migrate`, then `pnpm tsc --noEmit && pnpm lint && pnpm test`. Expected: the migration creates `passkey`, everything passes, and `git diff package.json` shows one new line with no `^`.
+- [x] **Step 6: Create the table locally and verify.** Run `pnpm migrate`, then `pnpm tsc --noEmit && pnpm lint && pnpm test`. Expected: the migration creates `passkey`, everything passes, and `git diff package.json` shows one new line with no `^`.
 
-- [ ] **Step 7: Commit** `feat(auth): verify passkeys on the server`.
+- [x] **Step 7: Commit** `feat(auth): verify passkeys on the server`.
 
 ---
 
@@ -129,7 +129,7 @@ export async function removePasskey(id: string): Promise<PasskeyStatus>;
 export async function confirmPassword(username: string, password: string): Promise<PasskeyStatus>;
 ```
 
-- [ ] **Step 1: Write the failing test**, mocking `@/lib/auth-client`.
+- [x] **Step 1: Write the failing test**, mocking `@/lib/auth-client`.
 
 ```ts
 it.each([
@@ -151,13 +151,13 @@ it("reports a lost connection as failed", async () => {
 });
 ```
 
-- [ ] **Step 2: Run** `pnpm vitest run src/lib/passkeys.test.ts`. Expected: FAIL, module not found.
+- [x] **Step 2: Run** `pnpm vitest run src/lib/passkeys.test.ts`. Expected: FAIL, module not found.
 
-- [ ] **Step 3: Implement.** Each operation wraps one `authClient` call, logs unexpected errors with `console.error` and returns a status. None of them throws.
+- [x] **Step 3: Implement.** Each operation wraps one `authClient` call, logs unexpected errors with `console.error` and returns a status. None of them throws.
 
-- [ ] **Step 4: Run the test.** Expected: PASS.
+- [x] **Step 4: Run the test.** Expected: PASS.
 
-- [ ] **Step 5: Add the login button** below the password form, after an "or" separator, with the `Button` `outline` variant and lucide's `ScanFace` icon. Show it only when `arePasskeysSupported()`, read with `useSyncExternalStore` and a `false` server value so hydration matches. Move the existing `onSuccess` navigation to a function that both logins call. `cancelled` shows nothing; the other statuses show their message.
+- [x] **Step 5: Add the login button** below the password form, after an "or" separator, with the `Button` `outline` variant and lucide's `ScanFace` icon. Show it only when `arePasskeysSupported()`, read with `useSyncExternalStore` and a `false` server value so hydration matches. Move the existing `onSuccess` navigation to a function that both logins call. `cancelled` shows nothing; the other statuses show their message.
 
 | Key in `Passkeys` | en | es |
 | --- | --- | --- |
@@ -168,9 +168,9 @@ it("reports a lost connection as failed", async () => {
 | `wrongPassword` | Wrong password. | Contraseña incorrecta. |
 | `failed` | It didn't work. Check your connection and try again. | No ha funcionado. Comprueba tu conexión e inténtalo de nuevo. |
 
-- [ ] **Step 6: Run** `pnpm tsc --noEmit && pnpm lint && pnpm test`. Expected: all pass.
+- [x] **Step 6: Run** `pnpm tsc --noEmit && pnpm lint && pnpm test`. Expected: all pass.
 
-- [ ] **Step 7: Commit** `feat(auth): sign in with Face ID or fingerprint`.
+- [x] **Step 7: Commit** `feat(auth): sign in with Face ID or fingerprint`.
 
 ---
 
@@ -205,7 +205,7 @@ export function unlockAutomatically(check: () => Promise<PasskeyStatus>): Promis
 export const HIDE_BEFORE_PAINT_SCRIPT: string;
 ```
 
-- [ ] **Step 1: Write the failing tests**, stubbing `localStorage`, `sessionStorage`, `window.matchMedia` and `document.documentElement` with `vi.stubGlobal`. Reset modules between tests.
+- [x] **Step 1: Write the failing tests**, stubbing `localStorage`, `sessionStorage`, `window.matchMedia` and `document.documentElement` with `vi.stubGlobal`. Reset modules between tests.
 
 ```ts
 const unlocked = { isEnabled: true, isPhoneApp: true, isUnlocked: true, hiddenAt: null, now: NOW };
@@ -229,20 +229,20 @@ it("asks again the next time it locks", ...)
 it("stays locked when the check fails", ...)                 // check resolves "failed" -> isAppLocked() is true
 ```
 
-- [ ] **Step 2: Run** `pnpm vitest run src/lib/app-lock.test.ts`. Expected: FAIL, module not found.
+- [x] **Step 2: Run** `pnpm vitest run src/lib/app-lock.test.ts`. Expected: FAIL, module not found.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
   - The page is hidden by `data-app-locked` on `<html>`, set synchronously rather than through React, so it applies before iOS pictures the app.
   - `onAppHidden` saves `app-hidden-at` and sets the attribute, only if the lock is on and this is the phone app. If already locked it changes nothing.
   - `onAppShown` applies `shouldLock` and clears `app-hidden-at`. When locking, it removes `app-unlocked` and leaves the attribute; otherwise it removes the attribute.
   - `unlockAutomatically` unlocks when `check` returns `ok`.
   - `HIDE_BEFORE_PAINT_SCRIPT` sets the attribute when the lock is on, this is the phone app, and either `app-unlocked` is missing or `app-hidden-at` exists. It does not repeat the 5-minute rule: `onAppShown` decides once React runs.
 
-- [ ] **Step 4: Run the test.** Expected: PASS.
+- [x] **Step 4: Run the test.** Expected: PASS.
 
-- [ ] **Step 5: Call `unlockApp()` in the shared success function of `SignInForm`**, so signing in does not lead to a lock screen.
+- [x] **Step 5: Call `unlockApp()` in the shared success function of `SignInForm`**, so signing in does not lead to a lock screen.
 
-- [ ] **Step 6: Run** `pnpm tsc --noEmit && pnpm lint && pnpm test`, then **commit** `feat(auth): decide when the installed app locks`.
+- [x] **Step 6: Run** `pnpm tsc --noEmit && pnpm lint && pnpm test`, then **commit** `feat(auth): decide when the installed app locks`.
 
 ---
 
@@ -254,7 +254,7 @@ it("stays locked when the check fails", ...)                 // check resolves "
 
 **Produces:** `PageLayout` prop `hasAccount?: boolean`, which defaults to `requiresSession`.
 
-- [ ] **Step 1: Write the failing tests.** Mock `./AppLock` in `PageLayout.test.ts` to render `<i data-lock />`.
+- [x] **Step 1: Write the failing tests.** Mock `./AppLock` in `PageLayout.test.ts` to render `<i data-lock />`.
 
 ```ts
 it("can lock pages that need a session", ...)         // default props -> contains data-lock
@@ -264,9 +264,9 @@ it("locks a trip opened with an account", ...)        // requiresSession: false,
 
 In the trip layout test: `requireTripAccess` returning `type: "guest"` gives `hasAccount: false`, and `"participant"` gives `true`.
 
-- [ ] **Step 2: Run** `pnpm vitest run src/systemUI/components/PageLayout "src/app/[locale]/trips"`. Expected: the new tests FAIL.
+- [x] **Step 2: Run** `pnpm vitest run src/systemUI/components/PageLayout "src/app/[locale]/trips"`. Expected: the new tests FAIL.
 
-- [ ] **Step 3: Build `AppLock`** and render it first in `PageLayout` when `hasAccount`.
+- [x] **Step 3: Build `AppLock`** and render it first in `PageLayout` when `hasAccount`.
   - It renders `HIDE_BEFORE_PAINT_SCRIPT` with the `InlineScript` pattern from `02-guides/preventing-flash-before-hydration.md`. Add `suppressHydrationWarning` to `<html>`.
   - In `globals.css`, `html[data-app-locked] body { visibility: hidden; }`. The lock dialog sets `visibility: visible`.
   - An effect calls `onAppShown(Date.now())` on mount and listens to `visibilitychange`.
@@ -284,9 +284,9 @@ In the trip layout test: `requireTripAccess` returning `type: "guest"` gives `ha
 
 Reuse `Auth.password` and `Auth.logout` for the rest.
 
-- [ ] **Step 4: Run** `pnpm tsc --noEmit && pnpm lint && pnpm test`. Expected: all pass.
+- [x] **Step 4: Run** `pnpm tsc --noEmit && pnpm lint && pnpm test`. Expected: all pass.
 
-- [ ] **Step 5: Commit** `feat(auth): lock the installed app with Face ID`.
+- [x] **Step 5: Commit** `feat(auth): lock the installed app with Face ID`.
 
 ---
 
@@ -300,11 +300,11 @@ Reuse `Auth.password` and `Auth.logout` for the rest.
 - `deviceName(userAgent: string, maxTouchPoints: number): string`
 - `usePasskeySetup(username: string): { status: PasskeyStatus | null; isBusy: boolean; needsPassword: boolean; add(name: string): Promise<boolean>; submitPassword(password: string): Promise<boolean> }`. `submitPassword` confirms the password and then repeats the last `add`. Both return whether the passkey was added.
 
-- [ ] **Step 1: Write the failing test** for `deviceName` with real user agent strings: iPhone → `iPhone`; Macintosh with 5 touch points → `iPad`; Macintosh with 0 → `Mac`; Android → `Android`; Windows → `Windows`; anything else → `Passkey`.
+- [x] **Step 1: Write the failing test** for `deviceName` with real user agent strings: iPhone → `iPhone`; Macintosh with 5 touch points → `iPad`; Macintosh with 0 → `Mac`; Android → `Android`; Windows → `Windows`; anything else → `Passkey`.
 
-- [ ] **Step 2: Run** `pnpm vitest run src/lib/device-name.test.ts`. Expected: FAIL. **Implement** it and run again. Expected: PASS.
+- [x] **Step 2: Run** `pnpm vitest run src/lib/device-name.test.ts`. Expected: FAIL. **Implement** it and run again. Expected: PASS.
 
-- [ ] **Step 3: Build the hook and `PasskeysCard`**, and render the card under `ProfileClient`.
+- [x] **Step 3: Build the hook and `PasskeysCard`**, and render the card under `ProfileClient`.
   - The list comes from `authClient.useListPasskeys()`. If it fails, the card shows `listFailed` and the rest of the profile keeps working.
   - Adding shows a name field filled with `deviceName(...)`, and a password field if `needsPassword`.
   - Removing uses `useDangerConfirm` with the title and description below.
@@ -328,9 +328,9 @@ Reuse `Auth.password` and `Auth.logout` for the rest.
 | `lockNeedsPasskey` | Add a passkey first. | Añade antes una llave de acceso. |
 | `lockCheckFailed` | Face ID wasn't confirmed. If this phone has no passkey, add one first. | No se ha confirmado Face ID. Si este móvil no tiene llave de acceso, añádela antes. |
 
-- [ ] **Step 4: Run** `pnpm tsc --noEmit && pnpm lint && pnpm test`. Expected: all pass.
+- [x] **Step 4: Run** `pnpm tsc --noEmit && pnpm lint && pnpm test`. Expected: all pass.
 
-- [ ] **Step 5: Commit** `feat(profile): manage passkeys and the app lock`.
+- [x] **Step 5: Commit** `feat(profile): manage passkeys and the app lock`.
 
 ---
 
@@ -352,7 +352,7 @@ export interface PromptState {
 export function shouldOfferPasskeys(state: PromptState): boolean;
 ```
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```ts
 const browser = { path: "/", isSupported: true, isAnswered: false, isPhoneApp: false, isLockEnabled: false, passkeyCount: 0 };
@@ -373,9 +373,9 @@ it.each([
 
 Add to `PageLayout.test.ts`: a trip guest never gets the prompt.
 
-- [ ] **Step 2: Run** `pnpm vitest run src/lib/passkey-prompt.test.ts`. Expected: FAIL. **Implement** it and run again. Expected: PASS.
+- [x] **Step 2: Run** `pnpm vitest run src/lib/passkey-prompt.test.ts`. Expected: FAIL. **Implement** it and run again. Expected: PASS.
 
-- [ ] **Step 3: Build `PasskeyPrompt`**, rendered by `PageLayout` when `hasAccount`.
+- [x] **Step 3: Build `PasskeyPrompt`**, rendered by `PageLayout` when `hasAccount`.
   - Mount the part that calls `useListPasskeys()` only when the prompt is unanswered and on a launch path, so other pages make no extra request.
   - A modal `<dialog>`. Escape counts as "Not now", which calls `markPromptAnswered()`.
   - "Turn on" with no passkeys calls `add(deviceName(...))`; on a phone with passkeys it calls `checkPasskey()`. On success: `enableAppLock()` if the lock switch is on, otherwise `markPromptAnswered()`, and it closes.
@@ -391,15 +391,15 @@ Add to `PageLayout.test.ts`: a trip guest never gets the prompt.
 | `notNow` | Not now | Ahora no |
 | `addHere` | Add a passkey on this phone | Añadir una llave de acceso en este móvil |
 
-- [ ] **Step 4: Run** `pnpm tsc --noEmit && pnpm lint && pnpm test`, then **commit** `feat(auth): offer passkeys and the app lock on the home page`.
+- [x] **Step 4: Run** `pnpm tsc --noEmit && pnpm lint && pnpm test`, then **commit** `feat(auth): offer passkeys and the app lock on the home page`.
 
 ---
 
 ### Task 7: Check the whole flow
 
-- [ ] **Step 1: Build.** `pnpm build`. Expected: success.
-- [ ] **Step 2: In Chrome at `https://localhost:3000`** with a CDP virtual authenticator (internal transport, resident key, user verification): accept the prompt, log out, sign in with the button, return to a `callbackUrl`, then remove the passkey and see the `unknownPasskey` message.
-- [ ] **Step 3: Lock, emulating the installed app.** Override `matchMedia` for `(display-mode: standalone)` and `(pointer: coarse)` before the page loads. Check: a reload with `app-unlocked` removed shows no content before the lock; an `app-hidden-at` of 5 minutes ago locks; the password unlocks; Escape does not close it; offline shows `failed` and stays locked; an open danger confirmation is covered.
-- [ ] **Step 4: Open a trip as a guest.** No lock and no prompt.
-- [ ] **Step 5: Update the README** if it lists auth features, and tick this plan's boxes. Commit `docs(auth): record passkey checks`.
-- [ ] **Step 6: Hand the user the iPhone checklist** from the spec's Testing section, to run after the production deploy, and the `BETTER_AUTH_URL` check to do before merging.
+- [x] **Step 1: Build.** `pnpm build`. Expected: success.
+- [x] **Step 2: In Chrome at `https://localhost:3000`** with a CDP virtual authenticator (internal transport, resident key, user verification): accept the prompt, log out, sign in with the button, return to a `callbackUrl`, then remove the passkey and see the `unknownPasskey` message.
+- [x] **Step 3: Lock, emulating the installed app.** Override `matchMedia` for `(display-mode: standalone)` and `(pointer: coarse)` before the page loads. Check: a reload with `app-unlocked` removed shows no content before the lock; an `app-hidden-at` of 5 minutes ago locks; the password unlocks; Escape does not close it; offline shows `failed` and stays locked; an open danger confirmation is covered.
+- [x] **Step 4: Open a trip as a guest.** No lock and no prompt.
+- [x] **Step 5: Update the README** if it lists auth features, and tick this plan's boxes. Commit `docs(auth): record passkey checks`.
+- [x] **Step 6: Hand the user the iPhone checklist** from the spec's Testing section, to run after the production deploy, and the `BETTER_AUTH_URL` check to do before merging.
