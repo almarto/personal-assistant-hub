@@ -219,6 +219,7 @@
     "passwordUpdated": "Contraseña actualizada."
   },
   "Navigation": {
+    "loading": "Cargando",
     "home": "Inicio: Personal Assistant Hub",
     "admin": "Administrador",
     "profile": "Perfil",

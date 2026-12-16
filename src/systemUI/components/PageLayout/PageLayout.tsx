@@ -7,6 +7,16 @@ import { LastPage } from "./LastPage";
 import styles from "./PageLayout.module.css";
 import { SessionGuard } from "./SessionGuard";
 
+export type PageTheme =
+  | "hub"
+  | "baby"
+  | "schedule"
+  | "admin"
+  | "profile"
+  | "wellness"
+  | "purchases"
+  | "finances";
+
 interface PageLayoutProps {
   children: React.ReactNode;
   headerContent?: React.ReactNode;
@@ -14,15 +24,7 @@ interface PageLayoutProps {
   showLogo?: boolean;
   /** False for pages that people without an account can open. */
   requiresSession?: boolean;
-  theme?:
-    | "hub"
-    | "baby"
-    | "schedule"
-    | "admin"
-    | "profile"
-    | "wellness"
-    | "purchases"
-    | "finances";
+  theme?: PageTheme;
 }
 
 export const PageLayout = ({

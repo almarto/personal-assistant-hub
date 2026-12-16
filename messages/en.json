@@ -219,6 +219,7 @@
     "passwordUpdated": "Password updated."
   },
   "Navigation": {
+    "loading": "Loading",
     "home": "Home: Personal Assistant Hub",
     "admin": "Admin",
     "profile": "Profile",

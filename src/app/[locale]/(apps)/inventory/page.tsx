@@ -10,6 +10,7 @@ import { InventoryLocation } from "@/lib/types/inventory";
 import { Button } from "@/systemUI/components/Button/Button";
 import { useDangerConfirm } from "@/systemUI/components/DangerConfirm/DangerConfirmProvider";
 import { PageLayout } from "@/systemUI/components/PageLayout/PageLayout";
+import { ContentSkeleton } from "@/systemUI/components/PageSkeleton/PageSkeleton";
 
 import styles from "./page.module.css";
 
@@ -135,7 +136,7 @@ export default function InventoryDashboard() {
         </div>
 
         {loading ? (
-          <div>Loading...</div>
+          <ContentSkeleton />
         ) : locations.length === 0 ? (
           <div className={styles.emptyState}>{t("emptyLocations")}</div>
         ) : (
