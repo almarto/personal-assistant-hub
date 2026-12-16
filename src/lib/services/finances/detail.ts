@@ -2,30 +2,20 @@ import { listAccountsForConnection } from "./accounts";
 import { latestBalances } from "./balances";
 import { findConnectionForUser } from "./connections";
 import { monthKey, startOfMonthUtc } from "./dates";
-import {
-  accountDisplayName,
-  maskIban,
-  pickDisplayBalance,
-  sumAmounts,
-} from "./display";
+import { accountDisplayName, maskIban, pickDisplayBalance } from "./display";
 import type { BankCardData, MoneyAmount } from "./overview";
 import { toBankCard } from "./overview";
+import type { MovementSearch } from "./search";
+import { isSearching, matchesSearch } from "./search";
 import type { StoredTransaction } from "./transactions";
 import { listAvailableMonths, listTransactions } from "./transactions";
 import type { AccountBalance } from "./types";
-import { TRANSACTION_STATUS } from "./types";
 
 export interface AccountCardData {
   id: string;
   title: string;
   ibanMasked: string | null;
   balance: AccountBalance | null;
-}
-
-export interface TransactionDay {
-  date: string;
-  total: MoneyAmount[];
-  transactions: StoredTransaction[];
 }
 
 export interface BankDetailData {
@@ -35,33 +25,21 @@ export interface BankDetailData {
   selectedAccountId: string | null;
   months: string[];
   selectedMonth: string | null;
-  pending: StoredTransaction[];
-  days: TransactionDay[];
-}
-
-function filingDate(tx: StoredTransaction): string {
-  return tx.bookingDate ?? tx.valueDate ?? tx.transactionDate ?? "";
-}
-
-function groupByDay(transactions: StoredTransaction[]): TransactionDay[] {
-  const byDate = new Map<string, StoredTransaction[]>();
-  for (const tx of transactions) {
-    const date = filingDate(tx);
-    byDate.set(date, [...(byDate.get(date) ?? []), tx]);
-  }
-  return [...byDate]
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([date, list]) => ({
-      date,
-      total: sumAmounts(list),
-      transactions: list,
-    }));
+  /** The month's movements, or the matches when `history` is set. */
+  transactions: StoredTransaction[];
+  /** The search over every stored month, if there is one. */
+  history: MovementSearch | null;
 }
 
 export async function getBankDetail(
   userId: string,
   connectionId: string,
-  params: { accountId: string | null; month: string | null; now: Date }
+  params: {
+    accountId: string | null;
+    month: string | null;
+    history: MovementSearch | null;
+    now: Date;
+  }
 ): Promise<BankDetailData | null> {
   const connection = await findConnectionForUser(userId, connectionId);
   if (!connection || connection.status !== "active") return null;
@@ -83,10 +61,15 @@ export async function getBankDetail(
       ? params.month
       : (months[0] ?? null);
 
-  const transactions = await listTransactions(userId, connection.id, {
+  const history =
+    params.history && isSearching(params.history) ? params.history : null;
+
+  const stored = await listTransactions(userId, connection.id, {
     accountId: selectedAccountId,
     // Without stored booked months there is nothing to file, but pending still show.
-    month: selectedMonth ?? monthKey(startOfMonthUtc(params.now)),
+    month: history
+      ? null
+      : (selectedMonth ?? monthKey(startOfMonthUtc(params.now))),
   });
 
   return {
@@ -101,11 +84,9 @@ export async function getBankDetail(
     selectedAccountId,
     months,
     selectedMonth,
-    pending: transactions.filter(
-      (tx) => tx.status === TRANSACTION_STATUS.PENDING
-    ),
-    days: groupByDay(
-      transactions.filter((tx) => tx.status === TRANSACTION_STATUS.BOOKED)
-    ),
+    transactions: history
+      ? stored.filter((tx) => matchesSearch(tx, history))
+      : stored,
+    history,
   };
 }

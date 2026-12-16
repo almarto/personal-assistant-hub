@@ -154,6 +154,20 @@ describe("listTransactions", () => {
     ]);
   });
 
+  it("lists every stored month when no month is given", async () => {
+    queryMock.mockResolvedValue({ rows: [] } as never);
+
+    await listTransactions("u-1", CONNECTION_ID, {
+      accountId: null,
+      month: null,
+    });
+
+    const [sql, values] = queryMock.mock.calls[0];
+    expect(sql).toContain("$4::text IS NULL");
+    expect(sql).toMatch(/user_id = \$/);
+    expect(values).toEqual(["u-1", CONNECTION_ID, null, null]);
+  });
+
   it("returns nothing for an id that is not a UUID", async () => {
     await expect(
       listTransactions("u-1", "x", { accountId: null, month: "2026-11" })

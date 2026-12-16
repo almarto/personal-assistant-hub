@@ -14,6 +14,7 @@ import { latestBalances } from "./balances";
 import type { BankConnection } from "./connections";
 import { findConnectionForUser } from "./connections";
 import { getBankDetail } from "./detail";
+import { EMPTY_SEARCH } from "./search";
 import type { StoredTransaction } from "./transactions";
 import { listAvailableMonths, listTransactions } from "./transactions";
 
@@ -109,7 +110,12 @@ describe("getBankDetail", () => {
     findMock.mockResolvedValue(null);
 
     await expect(
-      getBankDetail("u-2", "c-1", { accountId: null, month: null, now: NOW })
+      getBankDetail("u-2", "c-1", {
+        accountId: null,
+        month: null,
+        history: null,
+        now: NOW,
+      })
     ).resolves.toBeNull();
     expect(findMock).toHaveBeenCalledWith("u-2", "c-1");
     expect(listTransactionsMock).not.toHaveBeenCalled();
@@ -123,7 +129,12 @@ describe("getBankDetail", () => {
     } as BankConnection);
 
     await expect(
-      getBankDetail("u-1", "c-1", { accountId: null, month: null, now: NOW })
+      getBankDetail("u-1", "c-1", {
+        accountId: null,
+        month: null,
+        history: null,
+        now: NOW,
+      })
     ).resolves.toBeNull();
   });
 
@@ -131,6 +142,7 @@ describe("getBankDetail", () => {
     const detail = await getBankDetail("u-1", "c-1", {
       accountId: null,
       month: null,
+      history: null,
       now: NOW,
     });
 
@@ -157,45 +169,50 @@ describe("getBankDetail", () => {
     ]);
   });
 
-  it("groups booked movements by day, newest first, with day totals, and keeps pending apart", async () => {
+  it("searches every stored month and keeps only the matches", async () => {
+    const history = { text: "netflix", min: "", max: "" };
     listTransactionsMock.mockResolvedValue([
-      tx("p1", "pending", null, "-3.00"),
-      tx("t1", "booked", "2026-11-02", "-1.10"),
-      tx("t2", "booked", "2026-11-05", "20.00"),
-      tx("t3", "booked", "2026-11-02", "-0.20"),
+      { ...tx("p1", "pending", null, "-3.00"), counterparty: "NETFLIX" },
+      { ...tx("t1", "booked", "2026-11-02", "-1.10"), counterparty: "Repsol" },
+      { ...tx("t2", "booked", "2026-10-27", "-9.00"), description: "Netflix" },
     ]);
 
     const detail = await getBankDetail("u-1", "c-1", {
-      accountId: null,
-      month: null,
+      accountId: "a-1",
+      month: "2026-10",
+      history,
       now: NOW,
     });
 
-    expect(detail?.pending.map((t) => t.id)).toEqual(["p1"]);
-    expect(
-      detail?.days.map((day) => ({
-        date: day.date,
-        total: day.total,
-        ids: day.transactions.map((t) => t.id),
-      }))
-    ).toEqual([
-      {
-        date: "2026-11-05",
-        total: [{ amount: "20.00", currency: "EUR" }],
-        ids: ["t2"],
-      },
-      {
-        date: "2026-11-02",
-        total: [{ amount: "-1.30", currency: "EUR" }],
-        ids: ["t1", "t3"],
-      },
-    ]);
+    expect(listTransactionsMock).toHaveBeenCalledWith("u-1", "c-1", {
+      accountId: "a-1",
+      month: null,
+    });
+    expect(detail?.transactions.map((t) => t.id)).toEqual(["p1", "t2"]);
+    expect(detail?.history).toEqual(history);
+    expect(detail?.selectedMonth).toBe("2026-10");
+  });
+
+  it("shows the month when the history search has no usable filter", async () => {
+    const detail = await getBankDetail("u-1", "c-1", {
+      accountId: null,
+      month: null,
+      history: EMPTY_SEARCH,
+      now: NOW,
+    });
+
+    expect(detail?.history).toBeNull();
+    expect(listTransactionsMock).toHaveBeenCalledWith("u-1", "c-1", {
+      accountId: null,
+      month: "2026-11",
+    });
   });
 
   it("falls back to the newest stored month for an unknown month", async () => {
     const detail = await getBankDetail("u-1", "c-1", {
       accountId: null,
       month: "1999-01",
+      history: null,
       now: NOW,
     });
 
@@ -211,6 +228,7 @@ describe("getBankDetail", () => {
     const detail = await getBankDetail("u-1", "c-1", {
       accountId: null,
       month: "2026-10",
+      history: null,
       now: NOW,
     });
 
@@ -221,6 +239,7 @@ describe("getBankDetail", () => {
     const known = await getBankDetail("u-1", "c-1", {
       accountId: "a-2",
       month: null,
+      history: null,
       now: NOW,
     });
     expect(known?.selectedAccountId).toBe("a-2");
@@ -232,6 +251,7 @@ describe("getBankDetail", () => {
     const unknown = await getBankDetail("u-1", "c-1", {
       accountId: "someone-elses",
       month: null,
+      history: null,
       now: NOW,
     });
     expect(unknown?.selectedAccountId).toBeNull();
@@ -247,6 +267,7 @@ describe("getBankDetail", () => {
     const detail = await getBankDetail("u-1", "c-1", {
       accountId: null,
       month: null,
+      history: null,
       now: NOW,
     });
 
