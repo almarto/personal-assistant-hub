@@ -219,6 +219,7 @@
     "passwordUpdated": "Password updated."
   },
   "Navigation": {
+    "home": "Home: Personal Assistant Hub",
     "admin": "Admin",
     "profile": "Profile",
     "schedule": "Schedule",

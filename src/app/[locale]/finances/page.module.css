@@ -459,13 +459,14 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 64px 16px 24px;
+  padding: max(64px, var(--safe-area-top)) max(16px, var(--safe-area-right))
+    max(24px, var(--safe-area-bottom)) max(16px, var(--safe-area-left));
 }
 
 .dialog {
   width: 100%;
   max-width: 640px;
-  max-height: calc(100vh - 88px);
+  max-height: 100%;
   background: #ffffff;
   border-radius: 20px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
@@ -522,10 +523,7 @@
   }
 
   .overlay {
-    padding: 16px 8px;
-  }
-
-  .dialog {
-    max-height: calc(100vh - 32px);
+    padding: max(16px, var(--safe-area-top)) max(8px, var(--safe-area-right))
+      max(16px, var(--safe-area-bottom)) max(8px, var(--safe-area-left));
   }
 }

@@ -32,19 +32,11 @@ export default async function BabyTrackerPage({
   const babies = await getBabies(session.user.id);
 
   return (
-    <PageLayout
-      showLogo={false}
-      theme="baby"
-      headerContent={
-        <h1 className={styles.welcome}>
-          {t("yourBabies")}
-        </h1>
-      }
-    >
+    <PageLayout theme="baby">
       <div className={styles.grid}>
         {babies.length === 0 ? (
           <Card className={styles.emptyCard}>
-            <h2 className={styles.cardTitle}>{t("yourBabies")}</h2>
+            <h1 className={styles.cardTitle}>{t("yourBabies")}</h1>
             <p className={styles.cardText}>{t("noBabies")}</p>
             <Link href="/baby/add">
               <Button leftIcon={<Plus size={20} />}>{t("addBaby")}</Button>
@@ -53,7 +45,7 @@ export default async function BabyTrackerPage({
         ) : (
           <>
             <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionTitle}>{t("yourBabies")}</h2>
+              <h1 className={styles.sectionTitle}>{t("yourBabies")}</h1>
               <Link href="/baby/add">
                 <Button size="sm" leftIcon={<Plus size={16} />}>
                   {t("addBaby")}
@@ -68,7 +60,7 @@ export default async function BabyTrackerPage({
                 >
                   <div className={styles.cardMainRow}>
                     <div className={styles.cardInfoGroup}>
-                      <h3 className={styles.babyName}>{baby.name}</h3>
+                      <h2 className={styles.babyName}>{baby.name}</h2>
                       <DateDisplay
                         date={baby.birth_date}
                         variant="text"

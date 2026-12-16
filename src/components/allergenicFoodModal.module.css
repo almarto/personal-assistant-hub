@@ -9,7 +9,8 @@
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  padding: 1rem;
+  padding: max(1rem, var(--safe-area-top)) max(1rem, var(--safe-area-right))
+    max(1rem, var(--safe-area-bottom)) max(1rem, var(--safe-area-left));
 }
 
 .modal {
@@ -20,7 +21,7 @@
   color: #1f2937;
   width: 100%;
   max-width: 600px;
-  max-height: 80vh;
+  max-height: min(80dvh, 100%);
   display: flex;
   flex-direction: column;
 }
@@ -123,6 +124,6 @@
 @media (max-width: 640px) {
   .modal {
     padding: 1rem;
-    max-height: 90vh;
+    max-height: min(90dvh, 100%);
   }
 }

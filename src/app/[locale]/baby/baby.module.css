@@ -255,7 +255,8 @@
   justify-content: center;
   align-items: center;
   z-index: 1000;
-  padding: var(--spacing-md);
+  padding: max(var(--spacing-md), var(--safe-area-top)) max(var(--spacing-md), var(--safe-area-right))
+    max(var(--spacing-md), var(--safe-area-bottom)) max(var(--spacing-md), var(--safe-area-left));
 }
 
 .modalContent {
@@ -263,7 +264,7 @@
   border-radius: var(--border-radius-lg);
   width: 100%;
   max-width: 600px;
-  max-height: 90vh;
+  max-height: min(90dvh, 100%);
   display: flex;
   flex-direction: column;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);

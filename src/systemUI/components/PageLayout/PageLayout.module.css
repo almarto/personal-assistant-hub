@@ -1,8 +1,10 @@
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: var(--spacing-lg);
-  min-height: 100vh;
+  --page-padding: var(--spacing-lg);
+  padding: calc(var(--page-padding) + var(--safe-area-top)) calc(var(--page-padding) + var(--safe-area-right))
+    calc(var(--page-padding) + var(--safe-area-bottom)) calc(var(--page-padding) + var(--safe-area-left));
+  min-height: 100svh;
 }
 
 .header {
@@ -21,6 +23,10 @@
   text-decoration: none;
 }
 
+.logoIcon {
+  display: none;
+}
+
 .headerContent {
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
@@ -37,13 +43,31 @@
 /* Mobile Responsiveness */
 @media (max-width: 600px) {
   .container {
-    padding: var(--spacing-md);
+    --page-padding: var(--spacing-md);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    /* Lines the icon up with the page content, not its touch area. */
+    margin-left: -10px;
+  }
+
+  .logoIcon {
+    display: block;
+  }
+
+  .logoText {
+    display: none;
   }
 
   /* Space for the fixed bar, so it never covers the end of the page. */
   .container:has([data-bottom-bar]) {
     padding-bottom: calc(
-      var(--bottom-bar-height) + var(--safe-area-bottom) + var(--spacing-md)
+      var(--bottom-bar-height) + var(--safe-area-bottom) + var(--page-padding)
     );
   }
 }

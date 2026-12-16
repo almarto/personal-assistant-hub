@@ -1,8 +1,8 @@
 import React from "react";
 
-import { Link } from "@/i18n/routing";
 import Navigation from "@/systemUI/components/Navigation/Navigation";
 
+import { HomeLink } from "./HomeLink";
 import { LastPage } from "./LastPage";
 import styles from "./PageLayout.module.css";
 import { SessionGuard } from "./SessionGuard";
@@ -10,6 +10,7 @@ import { SessionGuard } from "./SessionGuard";
 interface PageLayoutProps {
   children: React.ReactNode;
   headerContent?: React.ReactNode;
+  /** False only on the hub home page, which shows a greeting instead. */
   showLogo?: boolean;
   /** False for pages that people without an account can open. */
   requiresSession?: boolean;
@@ -37,9 +38,7 @@ export const PageLayout = ({
       <LastPage />
       <header className={styles.header}>
         {showLogo ? (
-          <Link href="/" className={styles.logo}>
-            Personal Assistant Hub
-          </Link>
+          <HomeLink />
         ) : (
           <div className={styles.headerContent}>{headerContent}</div>
         )}

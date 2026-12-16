@@ -29,7 +29,7 @@ export function CategoryHelpModal({ isOpen, onClose, onSelectCategory }: Categor
           </Button>
         </div>
         
-        <div className={styles.modalBody} style={{ maxHeight: "70vh", overflowY: "auto" }}>
+        <div className={styles.modalBody} style={{ maxHeight: "70dvh", overflowY: "auto" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             {Object.entries(CATEGORY_CONFIG).map(([key, config]) => (
               <Card 
