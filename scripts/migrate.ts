@@ -1,7 +1,6 @@
-import { execSync } from "child_process";
+import { getMigrations } from "better-auth/db/migration";
 import fs from "fs";
 import path from "path";
-import { Pool } from "pg";
 
 function parseEnvFile(content: string): Record<string, string> {
   const result: Record<string, string> = {};
@@ -25,10 +24,8 @@ function parseEnvFile(content: string): Record<string, string> {
   return result;
 }
 
-// better-auth CLI has no --env-file flag and only auto-loads .env/.env.local,
-// and Node's own --env-file never overrides a var already present in
-// process.env, so the target env file is loaded explicitly here (mutating
-// process.env directly) rather than relying on either of those mechanisms.
+// Node's own --env-file never overrides a var already present in process.env,
+// so the target env file is loaded explicitly here.
 function loadEnvFile(envFileName: string) {
   const envPath = path.join(process.cwd(), envFileName);
   if (!fs.existsSync(envPath)) {
@@ -45,42 +42,39 @@ async function migrate() {
     loadEnvFile(isProd ? ".env.production" : ".env");
   }
 
-  console.log("Running better-auth migrations...");
-  execSync("npx @better-auth/cli migrate --yes", { stdio: "inherit" });
-
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
+  if (!process.env.DATABASE_URL) {
     console.error("DATABASE_URL is not set");
     process.exit(1);
   }
 
-  const pool = new Pool({
-    connectionString,
-    ssl:
-      process.env.NODE_ENV === "production"
-        ? { rejectUnauthorized: false }
-        : undefined,
-  });
+  // Both read the environment when they load, so they can't be imported above.
+  const { pool } = await import("../src/lib/db");
+  const { auth } = await import("../src/lib/auth");
 
   try {
+    console.log("Running better-auth migrations...");
+    const { runMigrations, toBeCreated, toBeAdded, toBeAddedIndexes } =
+      await getMigrations(auth.options);
+    for (const { table, fields } of [...toBeCreated, ...toBeAdded]) {
+      console.log(`Adding to ${table}: ${Object.keys(fields).join(", ")}`);
+    }
+    for (const { table, name } of toBeAddedIndexes) {
+      console.log(`Adding index ${name} to ${table}`);
+    }
+    await runMigrations();
+
     const client = await pool.connect();
     console.log("Connected to database");
 
-    // Check if schema_migrations table exists
-    const tableExistsRes = await client.query(`
-      SELECT EXISTS (
-        SELECT FROM information_schema.tables
-        WHERE table_schema = 'public'
-        AND table_name = 'schema_migrations'
+    // Migration 002 also creates this table, but 001 is recorded in it first.
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        version VARCHAR(255) PRIMARY KEY,
+        applied_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
     `);
-    const tableExists = tableExistsRes.rows[0].exists;
-    const executedMigrations = new Set();
-
-    if (tableExists) {
-      const res = await client.query("SELECT version FROM schema_migrations");
-      res.rows.forEach((row) => executedMigrations.add(row.version));
-    }
+    const executed = await client.query("SELECT version FROM schema_migrations");
+    const executedMigrations = new Set(executed.rows.map((row) => row.version));
 
     const migrationsDir = path.join(__dirname, "../migrations");
     const files = fs
@@ -101,8 +95,6 @@ async function migrate() {
       try {
         await client.query("BEGIN");
         await client.query(sql);
-        // Ensure table exists before inserting (in case it was just created by this migration)
-        // If this is the migration that creates the table, the table exists now within the transaction.
         await client.query(
           "INSERT INTO schema_migrations (version) VALUES ($1)",
           [file]
