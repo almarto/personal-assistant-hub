@@ -1,6 +1,7 @@
 :root {
   /* Default Hub Colors (Sophisticated, Muted) */
   --color-primary: #3b82f6; /* Modern Blue */
+  --color-primary-strong: #2563eb; /* For text on the page background */
   --color-secondary: #8b5cf6; /* Modern Purple */
   --color-background: #f7f7f7;
   --color-surface: #ffffff;
