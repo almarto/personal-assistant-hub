@@ -18,9 +18,9 @@ function setUp() {
     resolve: (result: { success: boolean }) => void;
     reject: (error: Error) => void;
   }[] = [];
-  const save = vi.fn(
-    (_layout: HubLayout) =>
-      new Promise<{ success: boolean }>((resolve, reject) => {
+  const save = vi.fn<(layout: HubLayout) => Promise<{ success: boolean }>>(
+    () =>
+      new Promise((resolve, reject) => {
         answers.push({ resolve, reject });
       })
   );

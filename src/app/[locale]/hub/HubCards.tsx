@@ -13,6 +13,7 @@ import { createLayoutSaver } from "@/lib/hub/layout-saver";
 
 import { HubCard } from "./HubCard";
 import styles from "./HubCards.module.css";
+import { useCardDrag } from "./use-card-drag";
 
 /** How many places each arrow key moves a card. */
 const ARROW_STEPS: Record<string, number | undefined> = {
@@ -80,6 +81,12 @@ export function HubCards({ initialLayout, available }: HubCardsProps) {
     change(isHidden ? showCard(layout, id) : hideCard(layout, id));
   };
 
+  const { drag, listRef, onPointerDown, isPressed } = useCardDrag({
+    isEditing,
+    onHold: () => setIsEditing(true),
+    onDrop: (id, target) => change(moveCard(layout, id, target)),
+  });
+
   const handleCardKeyDown = (id: HubCardId, event: KeyboardEvent) => {
     const step = ARROW_STEPS[event.key];
     if (!isEditing || !step) return;
@@ -132,8 +139,8 @@ export function HubCards({ initialLayout, available }: HubCardsProps) {
       {visible.length === 0 && !isEditing && (
         <p className={styles.empty}>{t("allHidden")}</p>
       )}
-      <ul className={styles.grid}>
-        {visible.map((id) => (
+      <ul ref={listRef} className={styles.grid}>
+        {visible.map((id, index) => (
           <HubCard
             key={id}
             id={id}
@@ -141,6 +148,14 @@ export function HubCards({ initialLayout, available }: HubCardsProps) {
             isHidden={false}
             onToggle={() => toggle(id, false)}
             onKeyDown={(event) => handleCardKeyDown(id, event)}
+            onPointerDown={(event) => onPointerDown(id, event)}
+            onContextMenu={(event) => {
+              // Holding a card must not open the link's menu. Right click
+              // still works outside the edit mode.
+              if (isEditing || isPressed()) event.preventDefault();
+            }}
+            offset={drag?.offsets[index]}
+            isHeld={drag?.id === id}
             hintId={hintId}
           />
         ))}

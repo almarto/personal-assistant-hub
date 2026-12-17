@@ -3,10 +3,11 @@
 import clsx from "clsx";
 import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
 import { Link } from "@/i18n/routing";
 import type { HubCardId } from "@/lib/hub/cards";
+import type { Point } from "@/lib/hub/drag";
 
 import { CARD_DETAILS } from "./card-details";
 import styles from "./HubCards.module.css";
@@ -18,6 +19,12 @@ interface HubCardProps {
   /** Hides the card, or shows it if it is hidden. */
   onToggle: () => void;
   onKeyDown?: (event: KeyboardEvent) => void;
+  onPointerDown?: (event: PointerEvent) => void;
+  onContextMenu?: (event: MouseEvent) => void;
+  /** How far the card is from its place while a card is being dragged. */
+  offset?: Point;
+  /** Whether this is the card being dragged. */
+  isHeld?: boolean;
   /** The id of the text that explains how to move the card. */
   hintId?: string;
 }
@@ -28,6 +35,10 @@ export function HubCard({
   isHidden,
   onToggle,
   onKeyDown,
+  onPointerDown,
+  onContextMenu,
+  offset,
+  isHeld = false,
   hintId,
 }: HubCardProps) {
   const t = useTranslations("HomePage");
@@ -46,11 +57,21 @@ export function HubCard({
   );
 
   return (
-    <li className={styles.item} data-card={id}>
+    <li
+      className={clsx(
+        styles.item,
+        offset && (isHeld ? styles.held : styles.sliding)
+      )}
+      style={
+        offset && { transform: `translate(${offset.x}px, ${offset.y}px)` }
+      }
+      data-card={id}
+    >
       <div
         className={clsx(
           styles.card,
-          isEditing && !isHidden && styles.wiggling,
+          isEditing && !isHidden && styles.movable,
+          isEditing && !isHidden && !isHeld && styles.wiggling,
           isHidden && styles.hiddenCard
         )}
       >
@@ -67,6 +88,9 @@ export function HubCard({
               if (isEditing) event.preventDefault();
             }}
             onKeyDown={onKeyDown}
+            onPointerDown={onPointerDown}
+            onContextMenu={onContextMenu}
+            draggable={false}
           >
             {content}
           </Link>
