@@ -110,7 +110,8 @@ export function HubCards({ initialLayout, available }: HubCardsProps) {
     <section
       ref={sectionRef}
       onKeyDown={(event) => {
-        if (event.key === "Escape") setIsEditing(false);
+        // During a drag, Escape only cancels the drag.
+        if (event.key === "Escape" && !isPressed()) setIsEditing(false);
       }}
     >
       <div className={styles.header}>
