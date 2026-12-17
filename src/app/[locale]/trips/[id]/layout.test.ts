@@ -49,4 +49,13 @@ describe("TripLayout", () => {
     vi.mocked(requireTripAccess).mockRejectedValue(new Error("database down"));
     await expect(openTrip()).rejects.toThrow("database down");
   });
+
+  it.each([
+    [{ type: "guest", participantId: "p-1" }, false],
+    [{ type: "participant", userId: "user-1", participantId: "p-1" }, true],
+    [{ type: "admin", userId: "user-1", participantId: null }, true],
+  ] as const)("tells the page whether %o has an account", async (access, hasAccount) => {
+    vi.mocked(requireTripAccess).mockResolvedValue(access);
+    expect((await openTrip()).props).toMatchObject({ hasAccount });
+  });
 });

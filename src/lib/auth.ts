@@ -1,7 +1,12 @@
+import { passkey } from "@better-auth/passkey";
 import { APIError, betterAuth, type BetterAuthPlugin } from "better-auth";
 import { admin,username } from "better-auth/plugins";
 
 import { pool } from "@/lib/db";
+import { nameFromContext } from "@/lib/passkey-name";
+import { requireSameUser } from "@/lib/passkey-owner";
+import { passkeySite } from "@/lib/passkey-site";
+import { replacedSession } from "@/lib/replaced-session";
 import { SESSION_OPTIONS } from "@/lib/session-options";
 import { isStrongPassword } from "@/lib/utils/password";
 
@@ -44,6 +49,17 @@ export const auth = betterAuth({
     username(),
     admin(),
     passwordValidator,
+    passkey({
+      ...passkeySite(process.env.BETTER_AUTH_URL),
+      rpName: "Personal Assistant Hub",
+      authenticatorSelection: {
+        residentKey: "required",
+        userVerification: "required",
+      },
+      registration: { afterVerification: nameFromContext },
+      authentication: { afterVerification: requireSameUser },
+    }),
+    replacedSession(),
   ],
   socialProviders: {
     // Add providers here if needed

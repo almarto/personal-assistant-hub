@@ -7,18 +7,8 @@ import {
   getUserAppRoles,
   removeAppRole,
 } from "@/lib/services/user-roles";
-import { getSession } from "@/lib/session";
 import type { AppRole } from "@/lib/types/roles";
 import { APP_ROLE } from "@/lib/types/roles";
-
-/**
- * Get app roles for the current user (for client-side use).
- */
-export async function getMyAppRoles(): Promise<AppRole[]> {
-  const session = await getSession();
-  if (!session) return [];
-  return getUserAppRoles(session.user.id);
-}
 
 /**
  * Update app roles for a user (admin only).

@@ -5,10 +5,9 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
-import { useAppRoles } from "@/hooks/use-app-roles";
 import { Link, usePathname } from "@/i18n/routing";
 import { authClient } from "@/lib/auth-client";
-import { APP_ROLE, isAdmin as checkIsAdmin } from "@/lib/types/roles";
+import { isAdmin as checkIsAdmin } from "@/lib/types/roles";
 
 import LanguageSwitcher from "../LanguageSwitcher/LanguageSwitcher";
 import LogoutButton from "../LogoutButton/LogoutButton";
@@ -23,7 +22,6 @@ export default function Navigation({ showLogout = false }: NavigationProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const { data: session } = authClient.useSession();
-  const { appRoles, isLoading: appRolesLoading } = useAppRoles();
   const pathname = usePathname();
   const isAdminPage =
     pathname.startsWith("/admin") ||
@@ -32,12 +30,9 @@ export default function Navigation({ showLogout = false }: NavigationProps) {
 
   const isAdmin = checkIsAdmin(session?.user?.role);
   const isImpersonating = !!session?.session?.impersonatedBy;
-  const isTripPlannerOnly =
-    !isAdmin && appRoles.length === 1 && appRoles[0] === APP_ROLE.TRIP_PLANNER;
 
   const showAdminLink = isAdmin && !isAdminPage;
-  const showProfileLink =
-    session?.user && !isAdmin && !appRolesLoading && !isTripPlannerOnly;
+  const showProfileLink = !!session?.user;
   const showLogoutBtn = showLogout;
 
   const onlyLanguageSwitcher =

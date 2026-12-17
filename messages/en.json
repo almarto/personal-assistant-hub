@@ -768,5 +768,41 @@
     "confirm": "Delete",
     "irreversible": "This action can't be undone.",
     "typeToConfirm": "Type <code>{text}</code> to confirm"
+  },
+  "Passkeys": {
+    "signIn": "Face ID or fingerprint",
+    "or": "or",
+    "unknownPasskey": "This passkey isn't in your account. Use your password.",
+    "alreadyAdded": "This device already has a passkey for your account.",
+    "wrongPassword": "Wrong password.",
+    "failed": "It didn't work. Check your connection and try again.",
+    "title": "Face ID and fingerprint",
+    "empty": "You have no passkeys yet.",
+    "add": "Add passkey",
+    "name": "Name",
+    "unnamed": "Passkey",
+    "passwordNeeded": "Enter your password to continue.",
+    "continue": "Continue",
+    "remove": "Remove {name}",
+    "removeTitle": "Remove this passkey?",
+    "removeDescription": "You won't be able to sign in with it. Delete it from your device's password manager too.",
+    "listFailed": "Your passkeys couldn't be loaded.",
+    "lock": "Lock this app",
+    "lockHelp": "Asks for Face ID when you open it or after 5 minutes away.",
+    "lockNeedsPasskey": "Add a passkey first.",
+    "lockCheckFailed": "Face ID wasn't confirmed. If this phone has no passkey, add one first."
+  },
+  "AppLock": {
+    "title": "App locked",
+    "unlock": "Unlock",
+    "usePassword": "Use password"
+  },
+  "PasskeyPrompt": {
+    "title": "Use Face ID or fingerprint?",
+    "description": "Sign in without your password.",
+    "lock": "Lock the app when I leave",
+    "turnOn": "Turn on",
+    "notNow": "Not now",
+    "addHere": "Add a passkey on this phone"
   }
 }

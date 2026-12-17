@@ -1,14 +1,18 @@
 "use client";
 
 import clsx from "clsx";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, ScanFace } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { requestPasswordResetToken, resetPasswordWithToken } from "@/app/actions/admin-users";
+import { usePasskeyMessage } from "@/hooks/use-passkey-message";
+import { usePasskeysSupported } from "@/hooks/use-passkeys-supported";
 import { useRouter } from "@/i18n/routing";
+import { unlockApp } from "@/lib/app-lock";
 import { authClient } from "@/lib/auth-client";
+import { checkPasskey } from "@/lib/passkeys";
 import { Button } from "@/systemUI/components/Button/Button";
 
 import styles from "../auth.module.css";
@@ -18,6 +22,7 @@ export default function SignInForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [isCheckingPasskey, setIsCheckingPasskey] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
   const [isRestoringPassword, setIsRestoringPassword] = useState(false);
@@ -31,8 +36,39 @@ export default function SignInForm() {
   const searchParams = useSearchParams();
   const t = useTranslations("Auth");
   const tErrors = useTranslations("AuthErrors");
+  const tPasskeys = useTranslations("Passkeys");
+  const passkeyMessage = usePasskeyMessage();
+  const isPasskeySupported = usePasskeysSupported();
 
   const callbackUrl = searchParams.get("callbackUrl");
+
+  const openApp = () => {
+    // Signing in already proves who it is, so the app doesn't open locked.
+    unlockApp();
+    // Ensure callbackUrl is a relative path to prevent open redirects
+    if (
+      callbackUrl &&
+      callbackUrl.startsWith("/") &&
+      !callbackUrl.startsWith("//")
+    ) {
+      router.push(callbackUrl);
+    } else {
+      router.push("/");
+    }
+    router.refresh();
+  };
+
+  const handlePasskeySignIn = async () => {
+    setIsCheckingPasskey(true);
+    setError(null);
+    const { status } = await checkPasskey();
+    if (status === "ok") {
+      openApp();
+      return;
+    }
+    setError(passkeyMessage(status));
+    setIsCheckingPasskey(false);
+  };
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,19 +81,7 @@ export default function SignInForm() {
         password,
       },
       {
-        onSuccess: () => {
-          // Ensure callbackUrl is a relative path to prevent open redirects
-          if (
-            callbackUrl &&
-            callbackUrl.startsWith("/") &&
-            !callbackUrl.startsWith("//")
-          ) {
-            router.push(callbackUrl);
-          } else {
-            router.push("/");
-          }
-          router.refresh();
-        },
+        onSuccess: openApp,
         onError: (ctx) => {
           const code =
             ctx.error.code ||
@@ -264,6 +288,21 @@ export default function SignInForm() {
           {t("signInButton")}
         </Button>
       </form>
+
+      {isPasskeySupported && (
+        <>
+          <div className={styles.separator}>{tPasskeys("or")}</div>
+          <Button
+            type="button"
+            variant="outline"
+            leftIcon={<ScanFace size={20} />}
+            isLoading={isCheckingPasskey}
+            onClick={handlePasskeySignIn}
+          >
+            {tPasskeys("signIn")}
+          </Button>
+        </>
+      )}
     </>
   );
 }

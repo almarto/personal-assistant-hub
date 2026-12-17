@@ -767,5 +767,41 @@
     "confirm": "Eliminar",
     "irreversible": "Esta acción no se puede deshacer.",
     "typeToConfirm": "Escribe <code>{text}</code> para confirmar"
+  },
+  "Passkeys": {
+    "signIn": "Face ID o huella",
+    "or": "o",
+    "unknownPasskey": "Esta llave de acceso no está en tu cuenta. Usa tu contraseña.",
+    "alreadyAdded": "Este dispositivo ya tiene una llave de acceso para tu cuenta.",
+    "wrongPassword": "Contraseña incorrecta.",
+    "failed": "No ha funcionado. Comprueba tu conexión e inténtalo de nuevo.",
+    "title": "Face ID y huella",
+    "empty": "Aún no tienes llaves de acceso.",
+    "add": "Añadir llave de acceso",
+    "name": "Nombre",
+    "unnamed": "Llave de acceso",
+    "passwordNeeded": "Introduce tu contraseña para continuar.",
+    "continue": "Continuar",
+    "remove": "Eliminar {name}",
+    "removeTitle": "¿Eliminar esta llave de acceso?",
+    "removeDescription": "No podrás iniciar sesión con ella. Elimínala también del gestor de contraseñas de tu dispositivo.",
+    "listFailed": "No se han podido cargar tus llaves de acceso.",
+    "lock": "Bloquear esta app",
+    "lockHelp": "Pide Face ID al abrirla o tras 5 minutos fuera.",
+    "lockNeedsPasskey": "Añade antes una llave de acceso.",
+    "lockCheckFailed": "No se ha confirmado Face ID. Si este móvil no tiene llave de acceso, añádela antes."
+  },
+  "AppLock": {
+    "title": "App bloqueada",
+    "unlock": "Desbloquear",
+    "usePassword": "Usar contraseña"
+  },
+  "PasskeyPrompt": {
+    "title": "¿Usar Face ID o huella?",
+    "description": "Inicia sesión sin contraseña.",
+    "lock": "Bloquear la app al salir",
+    "turnOn": "Activar",
+    "notNow": "Ahora no",
+    "addHere": "Añadir una llave de acceso en este móvil"
   }
 }

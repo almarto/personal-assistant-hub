@@ -24,7 +24,7 @@ The commute module is the best tour of how I work:
 - **Next.js 16** (App Router) + **React 19** + **TypeScript** in strict mode
 - **PostgreSQL** with numbered SQL migrations - no ORM, on purpose
 - Server actions + route handlers, **zod** for validation
-- **better-auth** for auth, **next-intl** (🇬🇧/🇪🇸), CSS Modules, PWA
+- **better-auth** for auth (password and passkeys), **next-intl** (🇬🇧/🇪🇸), CSS Modules, PWA
 - **Vitest** for unit tests
 
 ## 🤖 Built with AI, openly

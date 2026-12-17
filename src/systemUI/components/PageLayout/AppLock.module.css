@@ -1,0 +1,71 @@
+.screen {
+  /* The page is hidden while the app is locked. See globals.css. */
+  visibility: visible;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: calc(var(--spacing-lg) + var(--safe-area-top)) calc(var(--spacing-lg) + var(--safe-area-right))
+    calc(var(--spacing-lg) + var(--safe-area-bottom)) calc(var(--spacing-lg) + var(--safe-area-left));
+  border: none;
+  background: var(--color-background);
+  color: var(--color-text);
+  overflow: auto;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--spacing-md);
+  min-height: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.icon {
+  align-self: center;
+  color: var(--color-text-secondary);
+}
+
+.title {
+  margin-bottom: var(--spacing-md);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+}
+
+.error {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--border-radius-md);
+  background: var(--color-danger-surface);
+  font-size: var(--font-size-sm);
+  color: var(--color-danger-text);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.input {
+  min-height: 48px;
+  padding: 0 var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+}
