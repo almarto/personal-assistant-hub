@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { redirect } from "@/i18n/routing";
+import { getUserAppRoles } from "@/lib/services/user-roles";
 import { getSession } from "@/lib/session";
 import { Role } from "@/lib/types/roles";
 import { User } from "@/lib/types/user";
@@ -38,6 +39,8 @@ export default async function ProfilePage({
     email: session.user.email,
     username: (session.user as User).username || "",
     role: session.user.role as Role,
+    // The form saves them too, so without them an admin would lose theirs.
+    appRoles: await getUserAppRoles(session.user.id),
   };
 
   return (
