@@ -29,6 +29,8 @@ Mockup: [Home cards edit mode](https://claude.ai/artifact/EUf6fcZnax4hyqsPzqiz56
 - Starts by holding a card for 500ms, or with a quiet "Edit" button next to "Applications". The button becomes "Done". It is also the toggle for hidden cards, and the way in without touch.
 - A hold that moves more than 10px is a scroll, not a hold. Holding must not open the link, its iOS preview or the context menu.
 - After the hold, the same press can continue into a drag.
+- While editing, a touch picks a card up after 200ms, so a quick swipe still scrolls the page. A mouse drags at once.
+- Near the top or bottom of the screen, the page scrolls only once the finger moves towards that edge.
 - Cards do not open their app while editing. They wiggle slightly, except with reduced motion.
 - `−` is grey and `+` is the primary colour, each with a 44px touch area and a label naming the app. Hidden cards are faded, with a dashed outline, under a "Hidden" label.
 - Showing a card puts it after the visible ones.
@@ -39,6 +41,7 @@ Mockup: [Home cards edit mode](https://claude.ai/artifact/EUf6fcZnax4hyqsPzqiz56
 
 - One row per user: the ordered visible cards and the ordered hidden cards.
 - Every change saves by itself, at the end of a drag. Saves run one at a time, so the last change wins. If one fails, the page returns to the last saved layout and shows a message.
+- If the layout cannot be read, the cards open in the default order with a message, and cannot be edited: saving would replace the user's own order.
 - The server accepts only known card ids, without repeats, and takes the user from the session.
 - An app missing from the saved layout (a new one, or newly granted access) appears after the visible cards.
 - Saved cards the user can no longer open are not shown, but keep their place in case access returns.

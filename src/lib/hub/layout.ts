@@ -43,6 +43,13 @@ export function completeLayout(
   return { visible: [...visible, ...added], hidden: [...hidden] };
 }
 
+export function isSameLayout(a: HubLayout, b: HubLayout): boolean {
+  const isSameList = (ids: HubCardId[], others: HubCardId[]) =>
+    ids.length === others.length &&
+    ids.every((id, index) => id === others[index]);
+  return isSameList(a.visible, b.visible) && isSameList(a.hidden, b.hidden);
+}
+
 /** Moves a visible card to the place of another; the ones between shift. */
 export function moveCard(
   layout: HubLayout,

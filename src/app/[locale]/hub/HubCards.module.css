@@ -38,6 +38,11 @@
   color: var(--color-danger-text);
 }
 
+.notice {
+  margin-bottom: var(--spacing-md);
+  color: var(--color-text-secondary);
+}
+
 .empty {
   color: var(--color-text-secondary);
 }
@@ -159,7 +164,6 @@
 /* Edit mode */
 .movable .surface {
   cursor: grab;
-  touch-action: none;
 }
 
 /* The cards that make room for the one being dragged. */

@@ -64,6 +64,25 @@ describe("HubCards", () => {
   });
 });
 
+describe("HubCards without the user's layout", () => {
+  const html = () =>
+    render(
+      createElement(HubCards, {
+        initialLayout: null,
+        available: ["schedule", "commute"],
+      })
+    );
+
+  it("still opens every app, and says the order is missing", () => {
+    expect(addresses(html())).toEqual(["/schedule", "/commute"]);
+    expect(html()).toContain(en.HomePage.loadError);
+  });
+
+  it("cannot be edited, so that the saved layout is not replaced", () => {
+    expect(html()).not.toContain("<button");
+  });
+});
+
 describe("HubCard", () => {
   const props = { id: "commute", isEditing: true, onToggle: () => undefined } as const;
 

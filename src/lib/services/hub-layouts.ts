@@ -4,13 +4,13 @@ import type { HubLayout } from "@/lib/hub/layout";
 import { completeLayout } from "@/lib/hub/layout";
 
 /**
- * The user's home page. If it cannot be read, the home page still opens, in
- * the default order.
+ * The user's home page, or null if it cannot be read. The caller must not treat
+ * that as the default order: saving it would replace the user's own.
  */
 export async function getHubLayout(
   userId: string,
   available: HubCardId[]
-): Promise<HubLayout> {
+): Promise<HubLayout | null> {
   try {
     const result = await query(
       "SELECT visible, hidden FROM hub_layouts WHERE user_id = $1",
@@ -19,7 +19,7 @@ export async function getHubLayout(
     return completeLayout(result.rows[0] ?? null, available);
   } catch (error) {
     console.error("Could not read the home page layout:", error);
-    return completeLayout(null, available);
+    return null;
   }
 }
 

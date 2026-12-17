@@ -13,6 +13,9 @@ export interface Box {
 /** How long a press lasts to start the edit mode. */
 export const HOLD_MS = 500;
 
+/** How long a touch lasts to pick up a card in the edit mode. */
+const PICK_UP_MS = 200;
+
 const TOLERANCE_PX = 10;
 const EDGE_PX = 60;
 const MAX_SCROLL_PX = 12;
@@ -21,6 +24,15 @@ const OVERSHOOT_PX = 12;
 /** Whether a press moved too far to still be a tap or a hold. */
 export function exceedsTolerance(start: Point, now: Point): boolean {
   return Math.hypot(now.x - start.x, now.y - start.y) > TOLERANCE_PX;
+}
+
+/**
+ * How long to hold a card before it can be dragged. While editing, a touch
+ * still needs a short hold, because a quick swipe scrolls the page.
+ */
+export function holdTime(pointerType: string, isEditing: boolean): number {
+  if (!isEditing) return HOLD_MS;
+  return pointerType === "mouse" ? 0 : PICK_UP_MS;
 }
 
 /** The index of the box whose centre is nearest to the point. */
@@ -48,10 +60,28 @@ export function offsetsWhileDragging(
   });
 }
 
-/** Pixels to scroll per frame when a card is held near the screen's edge. */
-export function edgeScroll(y: number, viewportHeight: number): number {
-  const intoTop = Math.max(0, EDGE_PX - y);
-  const intoBottom = Math.max(0, y - (viewportHeight - EDGE_PX));
+/** The highest and lowest points of the screen a finger has been at. */
+export interface Reach {
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Pixels to scroll per frame when a card is held near the screen's edge. Only
+ * once the finger has moved towards that edge: a card can be there already
+ * when it is picked up.
+ */
+export function edgeScroll(
+  y: number,
+  viewportHeight: number,
+  reach: Reach
+): number {
+  const movedUp = reach.bottom - y > TOLERANCE_PX;
+  const movedDown = y - reach.top > TOLERANCE_PX;
+  const intoTop = movedUp ? Math.max(0, EDGE_PX - y) : 0;
+  const intoBottom = movedDown
+    ? Math.max(0, y - (viewportHeight - EDGE_PX))
+    : 0;
   const speed = ((intoBottom - intoTop) / EDGE_PX) * MAX_SCROLL_PX;
   return Math.max(-MAX_SCROLL_PX, Math.min(MAX_SCROLL_PX, speed));
 }

@@ -25,10 +25,16 @@ function setUp() {
       })
   );
   const onFailure = vi.fn();
-  const requestSave = createLayoutSaver({ saved: START, save, onFailure });
+  const onRefresh = vi.fn();
+  const { requestSave, refresh } = createLayoutSaver({
+    saved: START,
+    save,
+    onFailure,
+    onRefresh,
+  });
   const settle = () => new Promise((resolve) => setTimeout(resolve));
   const saved = () => save.mock.calls.map(([value]) => value);
-  return { answers, onFailure, requestSave, settle, saved };
+  return { answers, onFailure, onRefresh, refresh, requestSave, settle, saved };
 }
 
 describe("createLayoutSaver", () => {
@@ -81,5 +87,29 @@ describe("createLayoutSaver", () => {
     expect(onFailure.mock.calls).toEqual([[START]]);
     requestSave(SECOND);
     expect(saved()).toEqual([FIRST, SECOND]);
+  });
+
+  it("takes a newer layout from the server, and returns to it on failure", async () => {
+    const { answers, onFailure, onRefresh, refresh, requestSave, settle } =
+      setUp();
+    refresh(FIRST);
+    expect(onRefresh.mock.calls).toEqual([[FIRST]]);
+    requestSave(SECOND);
+    answers[0].resolve({ success: false });
+    await settle();
+    expect(onFailure.mock.calls).toEqual([[FIRST]]);
+  });
+
+  it("keeps the user's change when the server's layout arrives during a save", () => {
+    const { onRefresh, refresh, requestSave } = setUp();
+    requestSave(FIRST);
+    refresh(SECOND);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  it("ignores a layout from the server that brings nothing new", () => {
+    const { onRefresh, refresh } = setUp();
+    refresh(layout("babyTracker"));
+    expect(onRefresh).not.toHaveBeenCalled();
   });
 });

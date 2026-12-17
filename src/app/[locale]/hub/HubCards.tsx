@@ -8,7 +8,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { saveHubLayoutAction } from "@/app/actions/hub";
 import type { HubCardId } from "@/lib/hub/cards";
 import type { HubLayout } from "@/lib/hub/layout";
-import { hideCard, moveCard, showCard } from "@/lib/hub/layout";
+import {
+  completeLayout,
+  hideCard,
+  moveCard,
+  showCard,
+} from "@/lib/hub/layout";
 import { createLayoutSaver } from "@/lib/hub/layout-saver";
 
 import { HubCard } from "./HubCard";
@@ -24,7 +29,8 @@ const ARROW_STEPS: Record<string, number | undefined> = {
 };
 
 interface HubCardsProps {
-  initialLayout: HubLayout;
+  /** Null if the user's layout could not be read. */
+  initialLayout: HubLayout | null;
   /** The cards of the apps the user can open. */
   available: HubCardId[];
 }
@@ -38,23 +44,33 @@ export function HubCards({ initialLayout, available }: HubCardsProps) {
   /** What to focus once a card has moved, since moving it drops the focus. */
   const focusNext = useRef<string | null>(null);
 
-  const [layout, setLayout] = useState(initialLayout);
+  const [knownLayout, setKnownLayout] = useState(initialLayout);
   const [isEditing, setIsEditing] = useState(false);
   const [hasSaveError, setHasSaveError] = useState(false);
   const [announcement, setAnnouncement] = useState("");
-  const [requestSave] = useState(() =>
+  const [saver] = useState(() =>
     createLayoutSaver({
       saved: initialLayout,
       save: saveHubLayoutAction,
       onFailure: (lastSaved) => {
-        setLayout(lastSaved);
+        setKnownLayout(lastSaved);
         setHasSaveError(true);
       },
+      onRefresh: setKnownLayout,
     })
   );
 
+  // Without the user's layout, the cards open but cannot be edited: saving a
+  // change to the default order would replace the user's own.
+  const canEdit = knownLayout !== null;
+  const layout = knownLayout ?? completeLayout(null, available);
   const visible = layout.visible.filter((id) => available.includes(id));
   const hidden = layout.hidden.filter((id) => available.includes(id));
+
+  // The browser can open its old copy of the page and get the new one after.
+  useEffect(() => {
+    if (initialLayout) saver.refresh(initialLayout);
+  }, [initialLayout, saver]);
 
   useEffect(() => {
     if (!focusNext.current) return;
@@ -67,13 +83,13 @@ export function HubCards({ initialLayout, available }: HubCardsProps) {
     if (element?.matches(":focus-visible")) {
       element.scrollIntoView({ block: "nearest" });
     }
-  }, [layout]);
+  }, [knownLayout]);
 
   const change = (next: HubLayout) => {
     if (next === layout) return;
-    setLayout(next);
+    setKnownLayout(next);
     setHasSaveError(false);
-    requestSave(next);
+    saver.requestSave(next);
   };
 
   const toggle = (id: HubCardId, isHidden: boolean) => {
@@ -82,6 +98,7 @@ export function HubCards({ initialLayout, available }: HubCardsProps) {
   };
 
   const { drag, listRef, onPointerDown, isPressed } = useCardDrag({
+    layout: knownLayout,
     isEditing,
     onHold: () => setIsEditing(true),
     onDrop: (id, target) => change(moveCard(layout, id, target)),
@@ -116,14 +133,18 @@ export function HubCards({ initialLayout, available }: HubCardsProps) {
     >
       <div className={styles.header}>
         <h2 className={styles.heading}>{t("apps")}</h2>
-        <button
-          type="button"
-          className={clsx(styles.editButton, isEditing && styles.doneButton)}
-          onClick={() => setIsEditing(!isEditing)}
-        >
-          {t(isEditing ? "done" : "edit")}
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            className={clsx(styles.editButton, isEditing && styles.doneButton)}
+            onClick={() => setIsEditing(!isEditing)}
+          >
+            {t(isEditing ? "done" : "edit")}
+          </button>
+        )}
       </div>
+
+      {!canEdit && <p className={styles.notice}>{t("loadError")}</p>}
 
       {hasSaveError && (
         <p role="alert" className={styles.error}>
@@ -149,7 +170,9 @@ export function HubCards({ initialLayout, available }: HubCardsProps) {
             isHidden={false}
             onToggle={() => toggle(id, false)}
             onKeyDown={(event) => handleCardKeyDown(id, event)}
-            onPointerDown={(event) => onPointerDown(id, event)}
+            onPointerDown={
+              canEdit ? (event) => onPointerDown(id, event) : undefined
+            }
             onContextMenu={(event) => {
               // Holding a card must not open the link's menu. Right click
               // still works outside the edit mode.

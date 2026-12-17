@@ -15,6 +15,7 @@
     "moved": "{app}: position {position} of {total}",
     "allHidden": "You have hidden every app. Press Edit to show them.",
     "saveError": "Your changes could not be saved. Try again.",
+    "loadError": "Your card order could not be loaded. Reload the page to see it and edit.",
     "yourBabies": "Your Babies",
     "noBabies": "No babies added yet.",
     "addBaby": "Add Baby"

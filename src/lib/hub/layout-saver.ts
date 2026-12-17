@@ -1,11 +1,23 @@
 import type { HubLayout } from "./layout";
+import { isSameLayout } from "./layout";
 
 interface LayoutSaverOptions {
-  /** The layout the server has now. */
-  saved: HubLayout;
+  /** The layout the server has now, or null if it could not be read. */
+  saved: HubLayout | null;
   save: (layout: HubLayout) => Promise<{ success: boolean }>;
   /** Called when the last change could not be saved. */
-  onFailure: (lastSaved: HubLayout) => void;
+  onFailure: (lastSaved: HubLayout | null) => void;
+  /** Called when the server has a newer layout to show. */
+  onRefresh: (layout: HubLayout) => void;
+}
+
+interface LayoutSaver {
+  requestSave: (layout: HubLayout) => void;
+  /**
+   * Takes a layout the server sent later. It is ignored when it brings nothing
+   * new, or while the user's own change is being saved.
+   */
+  refresh: (layout: HubLayout) => void;
 }
 
 /**
@@ -16,7 +28,8 @@ export function createLayoutSaver({
   saved,
   save,
   onFailure,
-}: LayoutSaverOptions): (layout: HubLayout) => void {
+  onRefresh,
+}: LayoutSaverOptions): LayoutSaver {
   let lastSaved = saved;
   let waiting: HubLayout | null = null;
   let isSaving = false;
@@ -44,8 +57,16 @@ export function createLayoutSaver({
     isSaving = false;
   }
 
-  return (layout) => {
-    waiting = layout;
-    if (!isSaving) void saveWaiting();
+  return {
+    requestSave: (layout) => {
+      waiting = layout;
+      if (!isSaving) void saveWaiting();
+    },
+    refresh: (layout) => {
+      if (isSaving) return;
+      if (lastSaved && isSameLayout(lastSaved, layout)) return;
+      lastSaved = layout;
+      onRefresh(layout);
+    },
   };
 }

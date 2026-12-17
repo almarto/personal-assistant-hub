@@ -15,6 +15,7 @@
     "moved": "{app}: posición {position} de {total}",
     "allHidden": "Has ocultado todas las aplicaciones. Pulsa Editar para mostrarlas.",
     "saveError": "No se han podido guardar los cambios. Inténtalo de nuevo.",
+    "loadError": "No se ha podido cargar el orden de tus tarjetas. Recarga la página para verlo y editarlo.",
     "yourBabies": "Tus Bebés",
     "noBabies": "Aún no has agregado bebés.",
     "addBaby": "Agregar Bebé"

@@ -35,15 +35,12 @@ describe("getHubLayout", () => {
     expect(vi.mocked(query).mock.calls[0][1]).toEqual(["user-1"]);
   });
 
-  it("falls back to the default order when the layout cannot be read", async () => {
+  it("does not pass off the default order as the user's after a failed read", async () => {
     const error = new Error('relation "hub_layouts" does not exist');
     vi.mocked(query).mockRejectedValue(error);
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(await getHubLayout("user-1", ["schedule"])).toEqual({
-      visible: ["schedule"],
-      hidden: [],
-    });
+    expect(await getHubLayout("user-1", ["schedule"])).toBeNull();
     expect(log).toHaveBeenCalledWith(expect.any(String), error);
   });
 });

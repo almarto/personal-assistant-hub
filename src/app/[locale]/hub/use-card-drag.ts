@@ -1,18 +1,19 @@
 "use client";
 
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { HubCardId } from "@/lib/hub/cards";
-import type { Box, Point } from "@/lib/hub/drag";
+import type { Box, Point, Reach } from "@/lib/hub/drag";
 import {
   clampOffset,
   closestBox,
   edgeScroll,
   exceedsTolerance,
-  HOLD_MS,
+  holdTime,
   offsetsWhileDragging,
 } from "@/lib/hub/drag";
+import type { HubLayout } from "@/lib/hub/layout";
 
 export interface DragState {
   id: HubCardId;
@@ -21,6 +22,8 @@ export interface DragState {
 }
 
 interface CardDragOptions {
+  /** The layout on screen. A change to it ends the press. */
+  layout: HubLayout | null;
   isEditing: boolean;
   /** A card was held long enough to start the edit mode. */
   onHold: () => void;
@@ -41,6 +44,7 @@ interface CardDrag {
  * page can end the touch.
  */
 export function useCardDrag({
+  layout,
   isEditing,
   onHold,
   onDrop,
@@ -64,6 +68,10 @@ export function useCardDrag({
     };
   }, []);
 
+  // A press remembers the cards as they were when it started. If they change,
+  // such as after a failed save, dropping the card would bring them back.
+  useLayoutEffect(() => () => endPress.current?.(), [layout]);
+
   const onPointerDown = (id: HubCardId, event: ReactPointerEvent) => {
     const list = listRef.current;
     if (!list || endPress.current || event.button !== 0) return;
@@ -72,6 +80,8 @@ export function useCardDrag({
     const listeners = new AbortController();
     const start: Point = { x: event.clientX, y: event.clientY };
     const startScroll: Point = { x: window.scrollX, y: window.scrollY };
+    const reach: Reach = { top: start.y, bottom: start.y };
+    const holdMs = holdTime(event.pointerType, isEditing);
     let finger = start;
     let boxes: Box[] = [];
     let ids: HubCardId[] = [];
@@ -105,7 +115,7 @@ export function useCardDrag({
     };
 
     const scrollAtEdges = () => {
-      const speed = edgeScroll(finger.y, window.innerHeight);
+      const speed = edgeScroll(finger.y, window.innerHeight, reach);
       if (speed !== 0) {
         window.scrollBy(0, speed);
         follow();
@@ -137,10 +147,12 @@ export function useCardDrag({
     const handleMove = (moved: PointerEvent) => {
       if (moved.pointerId !== pointerId) return;
       finger = { x: moved.clientX, y: moved.clientY };
+      reach.top = Math.min(reach.top, finger.y);
+      reach.bottom = Math.max(reach.bottom, finger.y);
       if (isDragging.current) {
         follow();
       } else if (exceedsTolerance(start, finger)) {
-        if (isEditing) startDrag();
+        if (holdMs === 0) startDrag();
         else end();
       }
     };
@@ -173,11 +185,11 @@ export function useCardDrag({
     );
     endPress.current = end;
 
-    if (!isEditing) {
+    if (holdMs > 0) {
       holdTimer = window.setTimeout(() => {
         startDrag();
-        onHold();
-      }, HOLD_MS);
+        if (!isEditing) onHold();
+      }, holdMs);
     }
   };
 
