@@ -50,8 +50,8 @@ export function usePasskeySetup(username: string): PasskeySetup {
     },
     submitPassword: (password) =>
       track(async () => {
-        const result = await confirmPassword(username, password);
-        return result === "ok" ? tryToAdd(name) : result;
+        const { status } = await confirmPassword(username, password);
+        return status === "ok" ? tryToAdd(name) : status;
       }),
   };
 }

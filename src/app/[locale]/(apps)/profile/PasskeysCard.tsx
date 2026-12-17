@@ -188,7 +188,7 @@ function LockSwitch({ hasPasskeys }: { hasPasskeys: boolean }) {
     }
     // Proves that this phone can unlock the app before it can lock.
     setIsChecking(true);
-    const status = await checkPasskey();
+    const { status } = await checkPasskey();
     setIsChecking(false);
     if (status === "ok") enableAppLock();
     else setHasFailed(true);

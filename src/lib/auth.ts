@@ -3,6 +3,7 @@ import { APIError, betterAuth, type BetterAuthPlugin } from "better-auth";
 import { admin,username } from "better-auth/plugins";
 
 import { pool } from "@/lib/db";
+import { nameFromContext } from "@/lib/passkey-name";
 import { requireSameUser } from "@/lib/passkey-owner";
 import { passkeySite } from "@/lib/passkey-site";
 import { replacedSession } from "@/lib/replaced-session";
@@ -55,6 +56,7 @@ export const auth = betterAuth({
         residentKey: "required",
         userVerification: "required",
       },
+      registration: { afterVerification: nameFromContext },
       authentication: { afterVerification: requireSameUser },
     }),
     replacedSession(),

@@ -31,11 +31,7 @@ export default async function TripLayout({
   }
 
   return (
-    <PageLayout
-      theme="hub"
-      requiresSession={false}
-      hasAccount={access.type !== "guest"}
-    >
+    <PageLayout theme="hub" hasAccount={access.type !== "guest"}>
       {children}
     </PageLayout>
   );

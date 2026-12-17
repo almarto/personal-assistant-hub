@@ -1,5 +1,5 @@
 import { INSTALLED_QUERY, isInstalledApp } from "./last-page";
-import type { PasskeyStatus } from "./passkeys";
+import type { PasskeyStatus, SignInResult } from "./passkeys";
 
 /**
  * Locks the installed app on a phone. It covers the screen: the session stays
@@ -69,6 +69,8 @@ export function disableAppLock(): void {
 }
 
 let isLocked = false;
+/** Whose data the open page shows. Null until the server has answered. */
+let pageUserId: string | null = null;
 let automaticCheck: Promise<PasskeyStatus> | null = null;
 const listeners = new Set<() => void>();
 
@@ -101,11 +103,42 @@ function showPage(): void {
   document.documentElement.removeAttribute(LOCKED_ATTRIBUTE);
 }
 
-export function unlockApp(): void {
+function markUnlocked(): void {
   sessionStorage.setItem(UNLOCKED_KEY, "1");
   sessionStorage.removeItem(HIDDEN_AT_KEY);
+}
+
+export function unlockApp(): void {
+  markUnlocked();
   showPage();
   setLocked(false);
+}
+
+/** While locked, a new session doesn't change whose page is underneath. */
+export function rememberPageUser(userId: string): void {
+  if (pageUserId === null || !isLocked) pageUserId = userId;
+}
+
+/**
+ * Unlocks after `userId` signed in. If the page isn't known to be theirs, it
+ * stays hidden and is loaded again, so that the server checks their access.
+ */
+export function unlockFor(userId: string): void {
+  if (userId === pageUserId) {
+    unlockApp();
+    return;
+  }
+  markUnlocked();
+  window.location.reload();
+}
+
+/**
+ * For as long as a lock screen is mounted. Without one, as on a not-found
+ * page, a hidden page would leave nothing on the screen to unlock it with.
+ */
+export function attachLockScreen(): () => void {
+  if (isLocked) hidePage();
+  return showPage;
 }
 
 export function onAppHidden(now: number): void {
@@ -142,11 +175,11 @@ export function onAppShown(now: number): void {
  * layout, and the new lock screen must wait for the Face ID already showing.
  */
 export function unlockAutomatically(
-  check: () => Promise<PasskeyStatus>
+  check: () => Promise<SignInResult>
 ): Promise<PasskeyStatus> {
-  automaticCheck ??= check().then((status) => {
-    if (status === "ok") unlockApp();
-    return status;
+  automaticCheck ??= check().then((result) => {
+    if (result.status === "ok") unlockFor(result.userId);
+    return result.status;
   });
   return automaticCheck;
 }

@@ -89,9 +89,12 @@ function PasskeyDialog({ username, hasPasskeys }: PasskeyDialogProps) {
   const [shouldLockApp, setShouldLockApp] = useState(true);
   const [checkStatus, setCheckStatus] = useState<PasskeyStatus | null>(null);
   const [isChecking, setIsChecking] = useState(false);
+  const [lastAction, setLastAction] = useState<"check" | "add">("check");
 
   const isBusy = isChecking || setup.isBusy;
-  const message = passkeyMessage(setup.status ?? checkStatus);
+  const message = passkeyMessage(
+    lastAction === "add" ? setup.status : checkStatus
+  );
 
   // Syncing with the imperative <dialog> API has no declarative alternative.
   useEffect(() => {
@@ -113,15 +116,17 @@ function PasskeyDialog({ username, hasPasskeys }: PasskeyDialogProps) {
   }
 
   async function handleAdd() {
+    setLastAction("add");
     finish(await setup.add(thisDeviceName()));
   }
 
   async function handleTurnOn() {
     if (!hasPasskeys) return handleAdd();
 
+    setLastAction("check");
     setCheckStatus(null);
     setIsChecking(true);
-    const status = await checkPasskey();
+    const { status } = await checkPasskey();
     setIsChecking(false);
     setCheckStatus(status);
     finish(status === "ok");

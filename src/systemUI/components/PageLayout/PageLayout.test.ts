@@ -6,7 +6,7 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@/systemUI/components/Navigation/Navigation", () => ({
   default: () => null,
 }));
-vi.mock("./SessionGuard", () => ({ SessionGuard: () => null }));
+vi.mock("./SessionGuard", () => ({ SessionGuard: () => "[guard]" }));
 vi.mock("./LastPage", () => ({ LastPage: () => null }));
 vi.mock("./AppLock", () => ({ AppLock: () => "[lock]" }));
 vi.mock("./PasskeyPrompt", () => ({ PasskeyPrompt: () => "[prompt]" }));
@@ -28,29 +28,31 @@ describe("PageLayout", () => {
     expect(html).not.toContain('href="/"');
   });
 
-  it("can lock pages that need a session", () => {
+  it("can lock pages opened with an account", () => {
     const html = renderToStaticMarkup(PageLayout({ children: null }));
     expect(html).toContain("[lock]");
   });
 
   it("never locks a trip guest", () => {
     const html = renderToStaticMarkup(
-      PageLayout({ children: null, requiresSession: false })
+      PageLayout({ children: null, hasAccount: false })
     );
     expect(html).not.toContain("[lock]");
   });
 
-  it("can lock a trip opened with an account", () => {
-    const html = renderToStaticMarkup(
-      PageLayout({ children: null, requiresSession: false, hasAccount: true })
+  it("asks to sign in again when the session ends, except trip guests", () => {
+    const signedIn = renderToStaticMarkup(PageLayout({ children: null }));
+    const guest = renderToStaticMarkup(
+      PageLayout({ children: null, hasAccount: false })
     );
-    expect(html).toContain("[lock]");
+    expect(signedIn).toContain("[guard]");
+    expect(guest).not.toContain("[guard]");
   });
 
   it("offers passkeys to signed-in users, not to trip guests", () => {
     const signedIn = renderToStaticMarkup(PageLayout({ children: null }));
     const guest = renderToStaticMarkup(
-      PageLayout({ children: null, requiresSession: false })
+      PageLayout({ children: null, hasAccount: false })
     );
     expect(signedIn).toContain("[prompt]");
     expect(guest).not.toContain("[prompt]");

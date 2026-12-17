@@ -61,7 +61,7 @@ export default function SignInForm() {
   const handlePasskeySignIn = async () => {
     setIsCheckingPasskey(true);
     setError(null);
-    const status = await checkPasskey();
+    const { status } = await checkPasskey();
     if (status === "ok") {
       openApp();
       return;

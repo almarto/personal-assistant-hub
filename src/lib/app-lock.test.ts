@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { PasskeyStatus } from "./passkeys";
+import type { SignInResult } from "./passkeys";
 
 const NOW = 1_800_000_000_000;
 
@@ -15,6 +15,7 @@ function fakeStorage() {
 
 let matchingQueries: string[];
 let attributes: Set<string>;
+const reload = vi.fn();
 
 /** The module as a newly loaded page sees it; storage survives. */
 async function loadPage() {
@@ -25,12 +26,13 @@ async function loadPage() {
 beforeEach(() => {
   matchingQueries = ["(display-mode: standalone)", "(pointer: coarse)"];
   attributes = new Set();
+  reload.mockReset();
   const matchMedia = (query: string) => ({
     matches: matchingQueries.includes(query),
   });
   vi.stubGlobal("localStorage", fakeStorage());
   vi.stubGlobal("sessionStorage", fakeStorage());
-  vi.stubGlobal("window", { matchMedia });
+  vi.stubGlobal("window", { matchMedia, location: { reload } });
   vi.stubGlobal("matchMedia", matchMedia);
   vi.stubGlobal("document", {
     documentElement: {
@@ -141,18 +143,82 @@ describe("the lock", () => {
   });
 });
 
-describe("unlockAutomatically", () => {
-  async function lockedApp() {
+/** Locked on a page that shows the owner's data. */
+async function lockedApp() {
+  const lock = await loadPage();
+  lock.enableAppLock();
+  lock.rememberPageUser("owner");
+  sessionStorage.removeItem("app-unlocked");
+  lock.onAppShown(NOW);
+  return lock;
+}
+
+describe("unlockFor", () => {
+  it("shows the page to its user", async () => {
+    const lock = await lockedApp();
+    lock.unlockFor("owner");
+    expect(isPageHidden()).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("loads the page again, still hidden, for another user", async () => {
+    const lock = await lockedApp();
+    lock.rememberPageUser("other");
+    lock.unlockFor("other");
+    expect(isPageHidden()).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    attributes.clear();
+    const after = await loadPage();
+    after.onAppShown(NOW);
+    expect(after.isAppLocked()).toBe(false);
+  });
+
+  it("loads the page again when its user is unknown", async () => {
+    localStorage.setItem("app-lock", "1");
+    const lock = await loadPage();
+    lock.onAppShown(NOW);
+    lock.unlockFor("owner");
+    expect(isPageHidden()).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows a change of user while unlocked", async () => {
     const lock = await loadPage();
     lock.enableAppLock();
-    sessionStorage.removeItem("app-unlocked");
-    lock.onAppShown(NOW);
-    return lock;
-  }
+    lock.rememberPageUser("owner");
+    lock.rememberPageUser("other");
+    lock.onAppHidden(NOW);
+    lock.onAppShown(NOW + lock.APP_LOCK_AFTER_MS);
+    lock.unlockFor("other");
+    expect(lock.isAppLocked()).toBe(false);
+  });
+});
+
+describe("attachLockScreen", () => {
+  it("shows a page without a lock screen, and hides the next one", async () => {
+    const lock = await lockedApp();
+    const detach = lock.attachLockScreen();
+    expect(isPageHidden()).toBe(true);
+
+    detach();
+    expect(isPageHidden()).toBe(false);
+    expect(lock.isAppLocked()).toBe(true);
+
+    lock.attachLockScreen();
+    expect(isPageHidden()).toBe(true);
+  });
+});
+
+async function passOwnerCheck(): Promise<SignInResult> {
+  return { status: "ok", userId: "owner" };
+}
+
+describe("unlockAutomatically", () => {
 
   it("asks once when the layout changes during Face ID", async () => {
     const lock = await lockedApp();
-    const check = vi.fn(async (): Promise<PasskeyStatus> => "ok");
+    const check = vi.fn(passOwnerCheck);
     await Promise.all([
       lock.unlockAutomatically(check),
       lock.unlockAutomatically(check),
@@ -163,7 +229,7 @@ describe("unlockAutomatically", () => {
 
   it("asks again the next time it locks", async () => {
     const lock = await lockedApp();
-    const check = vi.fn(async (): Promise<PasskeyStatus> => "ok");
+    const check = vi.fn(passOwnerCheck);
     await lock.unlockAutomatically(check);
     lock.onAppHidden(NOW);
     lock.onAppShown(NOW + lock.APP_LOCK_AFTER_MS);
@@ -175,7 +241,9 @@ describe("unlockAutomatically", () => {
     "stays locked when the check is %s",
     async (status) => {
       const lock = await lockedApp();
-      expect(await lock.unlockAutomatically(async () => status)).toBe(status);
+      expect(await lock.unlockAutomatically(async () => ({ status }))).toBe(
+        status
+      );
       expect(lock.isAppLocked()).toBe(true);
     }
   );

@@ -7,16 +7,18 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 
 import { usePasskeyMessage } from "@/hooks/use-passkey-message";
 import {
+  attachLockScreen,
   HIDE_BEFORE_PAINT_SCRIPT,
   isAppLocked,
   onAppHidden,
   onAppShown,
+  rememberPageUser,
   subscribeToAppLock,
-  unlockApp,
   unlockAutomatically,
+  unlockFor,
 } from "@/lib/app-lock";
 import { authClient } from "@/lib/auth-client";
-import type { PasskeyStatus } from "@/lib/passkeys";
+import type { PasskeyStatus, SignInResult } from "@/lib/passkeys";
 import { checkPasskey, confirmPassword } from "@/lib/passkeys";
 import { logOut } from "@/lib/session-end";
 
@@ -31,8 +33,15 @@ export function AppLock() {
     isAppLocked,
     () => false
   );
+  const { data: session } = authClient.useSession();
+  const userId = session?.user.id;
 
   useEffect(() => {
+    if (userId) rememberPageUser(userId);
+  }, [userId]);
+
+  useEffect(() => {
+    const detachLockScreen = attachLockScreen();
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") onAppHidden(Date.now());
       else onAppShown(Date.now());
@@ -44,6 +53,7 @@ export function AppLock() {
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pageshow", handleVisibilityChange);
+      detachLockScreen();
     };
   }, []);
 
@@ -55,11 +65,23 @@ export function AppLock() {
   );
 }
 
+async function stopImpersonating(): Promise<boolean> {
+  try {
+    const { error } = await authClient.admin.stopImpersonating();
+    if (error) console.error("Stopping the impersonation failed:", error);
+    return !error;
+  } catch (error) {
+    console.error("Stopping the impersonation failed:", error);
+    return false;
+  }
+}
+
 function LockScreen() {
   const t = useTranslations("AppLock");
   const tAuth = useTranslations("Auth");
+  const tNavigation = useTranslations("Navigation");
   const passkeyMessage = usePasskeyMessage();
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const id = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState<PasskeyStatus | null>(null);
@@ -68,15 +90,22 @@ function LockScreen() {
   const [isCheckingPassword, setIsCheckingPassword] = useState(false);
 
   const username = session?.user.username;
+  // Neither the admin's passkey nor their password opens the other user's
+  // session. Going back to their own leaves the app locked, but with a way in.
+  const isImpersonating = !!session?.session.impersonatedBy;
   const message = passkeyMessage(status);
 
   // Syncing with the imperative <dialog> API has no declarative alternative.
   useEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();
-    unlockAutomatically(checkPasskey).then(setStatus);
     return () => dialog?.close();
   }, []);
+
+  useEffect(() => {
+    if (isPending || isImpersonating) return;
+    unlockAutomatically(checkPasskey).then(setStatus);
+  }, [isPending, isImpersonating]);
 
   // Android's back gesture can close a dialog without asking first.
   function keepOpen() {
@@ -84,11 +113,23 @@ function LockScreen() {
     if (dialog && !dialog.open && isAppLocked()) dialog.showModal();
   }
 
+  function finish(result: SignInResult) {
+    if (result.status === "ok") unlockFor(result.userId);
+    else setStatus(result.status);
+  }
+
   async function handleUnlock() {
     setStatus(null);
-    const result = await checkPasskey();
-    if (result === "ok") unlockApp();
-    else setStatus(result);
+    finish(await checkPasskey());
+  }
+
+  async function handleStopImpersonating() {
+    setStatus(null);
+    const hasStopped = await stopImpersonating();
+    // A full load, unlike the router, also drops the other user's pages.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    if (hasStopped) window.location.assign("/");
+    else setStatus("failed");
   }
 
   async function handlePassword(event: FormEvent) {
@@ -98,8 +139,7 @@ function LockScreen() {
     setIsCheckingPassword(true);
     const result = await confirmPassword(username, password);
     setIsCheckingPassword(false);
-    if (result === "ok") unlockApp();
-    else setStatus(result);
+    finish(result);
   }
 
   return (
@@ -121,12 +161,18 @@ function LockScreen() {
           </p>
         )}
 
-        {/* Enabled during the automatic check, which iOS may never answer. */}
-        <Button type="button" size="lg" onClick={handleUnlock}>
-          {t("unlock")}
-        </Button>
+        {isImpersonating ? (
+          <Button type="button" size="lg" onClick={handleStopImpersonating}>
+            {tNavigation("stopImpersonating")}
+          </Button>
+        ) : (
+          // Enabled during the automatic check, which iOS may never answer.
+          <Button type="button" size="lg" onClick={handleUnlock}>
+            {t("unlock")}
+          </Button>
+        )}
 
-        {isPasswordShown ? (
+        {isImpersonating ? null : isPasswordShown ? (
           <form onSubmit={handlePassword} className={styles.form}>
             <label htmlFor={`${id}-password`} className={styles.label}>
               {tAuth("password")}

@@ -24,9 +24,7 @@ interface PageLayoutProps {
   headerContent?: React.ReactNode;
   /** False only on the hub home page, which shows a greeting instead. */
   showLogo?: boolean;
-  /** False for pages that people without an account can open. */
-  requiresSession?: boolean;
-  /** Whether the visitor is signed in. Only matters if a session is optional. */
+  /** False only for a trip guest, who opens the page with the trip's token. */
   hasAccount?: boolean;
   theme?: PageTheme;
 }
@@ -35,14 +33,13 @@ export const PageLayout = ({
   children,
   headerContent,
   showLogo = true,
-  requiresSession = true,
-  hasAccount = requiresSession,
+  hasAccount = true,
   theme = "hub",
 }: PageLayoutProps) => {
   return (
     <div className={styles.container} data-theme={theme}>
       {hasAccount && <AppLock />}
-      {requiresSession && <SessionGuard />}
+      {hasAccount && <SessionGuard />}
       <LastPage />
       {hasAccount && <PasskeyPrompt />}
       <header className={styles.header}>
