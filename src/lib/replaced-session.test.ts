@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { username } from "better-auth/plugins";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { REPLACED_SESSION_GRACE_MS, replacedSession } from "./replaced-session";
 import { SESSION_OPTIONS } from "./session-options";
@@ -96,6 +96,38 @@ describe("replacedSession", () => {
       new Request(`${ORIGIN}/api/auth/get-session`, { headers: { cookie } })
     );
     expect((await response.json())?.user.email).toBe("user@example.com");
+    // Renewing it would bring the old cookie back over the new one.
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(storedSession(token)?.expiresAt.getTime()).toBeLessThanOrEqual(
+      Date.now() + REPLACED_SESSION_GRACE_MS
+    );
+  });
+
+  it("still renews a session in use", async () => {
+    const current = storedSession(token);
+    if (!current) throw new Error("The first session was not stored");
+    current.expiresAt = new Date(Date.now() + 10 * DAY_MS);
+    await auth.handler(
+      new Request(`${ORIGIN}/api/auth/get-session`, { headers: { cookie } })
+    );
+    expect(storedSession(token)?.expiresAt.getTime()).toBeGreaterThan(
+      Date.now() + 29 * DAY_MS
+    );
+  });
+
+  it("signs in even if retiring the old session fails", async () => {
+    const { internalAdapter, logger } = await auth.$context;
+    const logError = vi.spyOn(logger, "error").mockImplementation(() => {});
+    const update = vi
+      .spyOn(internalAdapter, "updateSession")
+      .mockRejectedValue(new Error("database down"));
+    try {
+      expect(await signIn(cookie)).toContain("session_token");
+      expect(update).toHaveBeenCalled();
+      expect(logError).toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it("leaves sessions of other devices alone", async () => {
